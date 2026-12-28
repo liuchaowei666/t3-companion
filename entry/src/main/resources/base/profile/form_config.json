@@ -1,0 +1,42 @@
+{
+  "forms": [
+    {
+      "name": "T3Summary2x2",
+      "displayName": "T3 Code · 概览",
+      "description": "查看待处理和运行中的会话数量",
+      "isDynamic": true,
+      "src": "./ets/widget/pages/WidgetSummaryCard.ets",
+      "uiSyntax": "arkts",
+      "window": {
+        "designWidth": 720,
+        "autoDesignWidth": true
+      },
+      "isDefault": true,
+      "colorMode": "auto",
+      "updateEnabled": false,
+      "defaultDimension": "2*2",
+      "supportDimensions": [
+        "2*2"
+      ]
+    },
+    {
+      "name": "T3Inbox2x4",
+      "displayName": "T3 Code · 收件箱",
+      "description": "查看待处理、运行中和失败的会话",
+      "isDynamic": true,
+      "src": "./ets/widget/pages/WidgetInboxCard.ets",
+      "uiSyntax": "arkts",
+      "window": {
+        "designWidth": 720,
+        "autoDesignWidth": true
+      },
+      "isDefault": false,
+      "colorMode": "auto",
+      "updateEnabled": false,
+      "defaultDimension": "2*4",
+      "supportDimensions": [
+        "2*4"
+      ]
+    }
+  ]
+}

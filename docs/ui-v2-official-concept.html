@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>T3 Code 官方鸿蒙版 UI 概念稿 v2</title>
+<style>
+  :root {
+    --font-sans: "HarmonyOS Sans SC", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", "HarmonyOS Sans Mono", "Cascadia Code", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    color: var(--foreground, #111113);
+  }
+
+  .wrap {
+    width: 100%;
+    padding: 4px 0 10px;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+
+  .brand-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-mark {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: var(--foreground, #111113);
+    color: var(--background, #ffffff);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    letter-spacing: -0.04em;
+  }
+
+  .brand-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--foreground, #111113);
+  }
+
+  .brand-sub {
+    font-size: 12px;
+    color: var(--muted-foreground, #6b6b73);
+  }
+
+  .theme-switch {
+    display: inline-flex;
+    background: var(--secondary, #ececef);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .theme-switch button {
+    border: 0;
+    background: transparent;
+    color: var(--muted-foreground, #5a5a63);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+
+  .theme-switch button.active {
+    background: var(--card, #ffffff);
+    color: var(--foreground, #111113);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  }
+
+  /* Grid of 3 flagship phones */
+  .stage {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+
+  @media (max-width: 680px) {
+    .stage { grid-template-columns: 1fr; max-width: 340px; margin: 0 auto; }
+  }
+
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .cap {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 0 4px;
+    font-size: 11px;
+    color: var(--muted-foreground, #6b6b73);
+  }
+
+  .cap strong {
+    color: var(--foreground, #111113);
+    font-weight: 600;
+    font-size: 12px;
+  }
+
+  /* Phone theme tokens — LIGHT default */
+  .phone {
+    --bg: #ffffff;
+    --bg-elev: #f6f6f7;
+    --bg-glass: rgba(255, 255, 255, 0.84);
+    --line: rgba(17, 17, 19, 0.08);
+    --line-strong: rgba(17, 17, 19, 0.16);
+    --ink: #111113;
+    --ink-2: #52525b;
+    --ink-3: #8a8a93;
+    --btn-bg: #111113;
+    --btn-fg: #ffffff;
+    --user-bg: #f1f1f3;
+    --code-bg: #141416;
+    --code-head: #1c1c1f;
+    --code-fg: #e4e4e7;
+    --dot-run: #10b981;
+    --dot-warn: #d97706;
+    --dot-err: #e11d48;
+    --shadow-card: 0 8px 24px rgba(17, 17, 19, 0.07);
+    --shadow-fab: 0 6px 18px rgba(17, 17, 19, 0.22);
+
+    position: relative;
+    width: 100%;
+    height: 560px;
+    border-radius: 30px;
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid rgba(17, 17, 19, 0.14);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Phone DARK theme */
+  .stage.dark .phone {
+    --bg: #0c0c0e;
+    --bg-elev: #161619;
+    --bg-glass: rgba(12, 12, 14, 0.84);
+    --line: rgba(255, 255, 255, 0.09);
+    --line-strong: rgba(255, 255, 255, 0.18);
+    --ink: #f4f4f5;
+    --ink-2: #a1a1aa;
+    --ink-3: #71717a;
+    --btn-bg: #f4f4f5;
+    --btn-fg: #0c0c0e;
+    --user-bg: #1d1d21;
+    --code-bg: #131316;
+    --code-head: #1b1b1f;
+    --code-fg: #e4e4e7;
+    --dot-run: #34d399;
+    --dot-warn: #f59e0b;
+    --dot-err: #fb7185;
+    --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.45);
+    --shadow-fab: 0 6px 20px rgba(0, 0, 0, 0.55);
+
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.36);
+  }
+
+  /* Status bar */
+  .status {
+    height: 24px;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+
+  .status .icons {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 9px;
+    opacity: 0.85;
+  }
+
+  /* Screen 1: Inbox */
+  .inbox-head {
+    padding: 8px 16px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .inbox-head h2 {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+
+  .icon-row {
+    display: flex;
+    gap: 4px;
+  }
+
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    color: var(--ink-2);
+    font-size: 14px;
+  }
+
+  .seg-tabs {
+    display: flex;
+    gap: 14px;
+    padding: 4px 16px 0;
+    border-bottom: 0.5px solid var(--line);
+    font-size: 11.5px;
+    color: var(--ink-3);
+  }
+
+  .seg-tab {
+    padding: 6px 0 8px;
+    position: relative;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .seg-tab.active {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .seg-tab.active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.5px;
+    height: 1.5px;
+    background: var(--ink);
+    border-radius: 2px;
+  }
+
+  .seg-count {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    opacity: 0.7;
+    margin-left: 2px;
+  }
+
+  .list {
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .row {
+    padding: 10px 16px;
+    border-bottom: 0.5px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .row-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: -0.01em;
+  }
+
+  .row-time {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--ink-3);
+    flex-shrink: 0;
+  }
+
+  .row-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--ink-2);
+  }
+
+  .row-preview {
+    font-size: 11px;
+    color: var(--ink-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .dot.run { background: var(--dot-run); }
+  .dot.warn { background: var(--dot-warn); }
+  .dot.err { background: var(--dot-err); }
+  .dot.idle { background: var(--ink-3); opacity: 0.45; }
+
+  .fab {
+    position: absolute;
+    right: 16px;
+    bottom: 20px;
+    width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    font-weight: 300;
+    box-shadow: var(--shadow-fab);
+  }
+
+  /* Screen 2: Chat */
+  .chat-head {
+    padding: 6px 12px 9px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-glass);
+    backdrop-filter: blur(18px);
+    border-bottom: 0.5px solid var(--line);
+    flex-shrink: 0;
+  }
+
+  .back-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+    color: var(--ink);
+  }
+
+  .chat-title-wrap {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .chat-title {
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: -0.01em;
+  }
+
+  .chat-sub {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    color: var(--ink-3);
+    margin-top: 1px;
+  }
+
+  .chat-body {
+    flex: 1;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    overflow: hidden;
+  }
+
+  .day-sep {
+    text-align: center;
+    font-size: 10px;
+    color: var(--ink-3);
+    letter-spacing: 0.02em;
+  }
+
+  .user-msg {
+    align-self: flex-end;
+    max-width: 84%;
+    background: var(--user-bg);
+    color: var(--ink);
+    font-size: 12px;
+    line-height: 1.5;
+    padding: 8px 12px;
+    border-radius: 16px 16px 5px 16px;
+  }
+
+  .asst-msg {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 12px;
+    line-height: 1.58;
+    color: var(--ink);
+  }
+
+  .code-box {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    border-radius: 10px;
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: 10px;
+  }
+
+  .code-top {
+    background: var(--code-head);
+    padding: 5px 10px;
+    display: flex;
+    justify-content: space-between;
+    color: #9b9ba6;
+    font-size: 9.5px;
+    border-bottom: 0.5px solid rgba(255,255,255,0.06);
+  }
+
+  .code-body {
+    padding: 8px 10px;
+    line-height: 1.5;
+    font-size: 8.8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sub-strip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: var(--bg-elev);
+    border: 0.5px solid var(--line);
+    font-size: 10.5px;
+    color: var(--ink-2);
+  }
+
+  .sub-strip span.label {
+    color: var(--ink);
+    font-weight: 500;
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .asst-actions {
+    display: flex;
+    gap: 10px;
+    font-size: 10px;
+    color: var(--ink-3);
+  }
+
+  /* Floating Composer */
+  .composer-wrap {
+    padding: 8px 12px 14px;
+    background: var(--bg-glass);
+    backdrop-filter: blur(18px);
+    flex-shrink: 0;
+  }
+
+  .composer {
+    border: 0.5px solid var(--line-strong);
+    background: var(--bg-elev);
+    border-radius: 18px;
+    padding: 9px 10px 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .composer-placeholder {
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+
+  .composer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .model-chips {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .chip-mono {
+    font-size: 10px;
+    color: var(--ink-2);
+    background: var(--bg);
+    border: 0.5px solid var(--line);
+    padding: 3px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .stop-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .stop-sq {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--btn-fg);
+  }
+
+  .send-arrow {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  /* Screen 3: Approval & Question Sheet */
+  .dim-chat {
+    flex: 1;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+  }
+
+  .req-card {
+    background: var(--bg);
+    border: 0.5px solid var(--line-strong);
+    border-radius: 16px;
+    padding: 12px;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .req-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .req-head-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .req-tag {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: var(--ink-3);
+    font-weight: 400;
+  }
+
+  .cmd-box {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    background: var(--bg-elev);
+    border: 0.5px solid var(--line);
+    border-radius: 9px;
+    padding: 8px 10px;
+    color: var(--ink);
+  }
+
+  .btn-pair {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    gap: 8px;
+  }
+
+  .btn {
+    height: 32px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    display: grid;
+    place-items: center;
+  }
+
+  .btn-ghost {
+    border: 0.5px solid var(--line-strong);
+    color: var(--ink);
+    background: transparent;
+  }
+
+  .btn-solid {
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+  }
+
+  .q-opt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 0.5px solid var(--line);
+    background: var(--bg-elev);
+    font-size: 11px;
+  }
+
+  .q-opt.selected {
+    border-color: var(--ink);
+    background: var(--bg);
+  }
+
+  .radio {
+    width: 13px;
+    height: 13px;
+    border-radius: 999px;
+    border: 1.5px solid var(--ink-3);
+    flex-shrink: 0;
+  }
+
+  .q-opt.selected .radio {
+    border: 4px solid var(--ink);
+  }
+
+  .q-text { display: flex; flex-direction: column; gap: 1px; }
+  .q-text strong { font-size: 11px; font-weight: 600; }
+  .q-text span { font-size: 9.5px; color: var(--ink-3); }
+
+  .home-ind {
+    width: 90px;
+    height: 3.5px;
+    border-radius: 999px;
+    background: var(--ink);
+    opacity: 0.22;
+    margin: 2px auto 6px;
+    flex-shrink: 0;
+  }
+
+  /* Comparison notes */
+  .notes {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  @media (max-width: 680px) {
+    .notes { grid-template-columns: 1fr; }
+  }
+
+  .note {
+    padding: 10px 12px;
+    border-radius: var(--radius, 10px);
+    background: var(--card, #f6f6f7);
+    border: 0.5px solid var(--border, rgba(0,0,0,0.08));
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--muted-foreground, #52525b);
+  }
+
+  .note strong {
+    display: block;
+    color: var(--foreground, #111113);
+    font-size: 12px;
+    margin-bottom: 2px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="toolbar">
+    <div class="brand-line">
+      <div class="brand-mark">T3</div>
+      <div>
+        <div class="brand-title">官方极简方向 · 概念稿 v2</div>
+        <div class="brand-sub">去彩色卡片化 · 编辑级排版 · HarmonyOS 7 通透浮层</div>
+      </div>
+    </div>
+    <div class="theme-switch" role="tablist" aria-label="切换深浅色">
+      <button id="btnLight" class="active" type="button">浅色</button>
+      <button id="btnDark" type="button">深色</button>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <!-- 01 会话列表 -->
+    <div class="col">
+      <div class="cap"><strong>01 会话列表</strong><span>极细分割线 · 零彩底噪点</span></div>
+      <div class="phone">
+        <div class="status"><span>17:12</span><span class="icons">5G ▮▮▮ 100%</span></div>
+        <div class="inbox-head">
+          <h2>T3 Code</h2>
+          <div class="icon-row">
+            <div class="icon-btn">⌕</div>
+            <div class="icon-btn">⚙</div>
+          </div>
+        </div>
+        <div class="seg-tabs">
+          <div class="seg-tab active">全部<span class="seg-count">12</span></div>
+          <div class="seg-tab">待处理<span class="seg-count">1</span></div>
+          <div class="seg-tab">运行中<span class="seg-count">2</span></div>
+          <div class="seg-tab">归档</div>
+        </div>
+        <div class="list">
+          <div class="row">
+            <div class="row-top">
+              <div class="row-title">确认发布前的签名与测试项</div>
+              <div class="row-time">2m</div>
+            </div>
+            <div class="row-meta">
+              <span class="dot warn"></span>
+              <span>等待审批 · T3 Companion</span>
+            </div>
+            <div class="row-preview">请求执行 npm run test:ui 并检查输出</div>
+          </div>
+          <div class="row">
+            <div class="row-top">
+              <div class="row-title">优化消息列表滚动体验</div>
+              <div class="row-time">6m</div>
+            </div>
+            <div class="row-meta">
+              <span class="dot run"></span>
+              <span>运行中 · 2 子任务 · Codex</span>
+            </div>
+            <div class="row-preview">正在校验 maintainVisibleContentPosition</div>
+          </div>
+          <div class="row">
+            <div class="row-top">
+              <div class="row-title">排查构建失败原因</div>
+              <div class="row-time">1h</div>
+            </div>
+            <div class="row-meta">
+              <span class="dot err"></span>
+              <span>失败 · Relay</span>
+            </div>
+            <div class="row-preview">推送令牌已过期，请重新检查配置</div>
+          </div>
+          <div class="row">
+            <div class="row-top">
+              <div class="row-title">整理上游协议对齐文档</div>
+              <div class="row-time">昨天</div>
+            </div>
+            <div class="row-meta">
+              <span class="dot idle"></span>
+              <span>已完成 · T3 Companion</span>
+            </div>
+            <div class="row-preview">基线已更新至 c7403f21，零破坏性变更</div>
+          </div>
+          <div class="row" style="border-bottom:0;">
+            <div class="row-top">
+              <div class="row-title">深色模式对比度回归</div>
+              <div class="row-time">昨天</div>
+            </div>
+            <div class="row-meta">
+              <span class="dot idle"></span>
+              <span>已完成 · Design</span>
+            </div>
+            <div class="row-preview" style="max-width:74%;">正文与指示满足 WCAG 标准</div>
+          </div>
+        </div>
+        <div class="fab">+</div>
+        <div class="home-ind"></div>
+      </div>
+    </div>
+
+    <!-- 02 聊天详情 -->
+    <div class="col">
+      <div class="cap"><strong>02 聊天详情</strong><span>助手无边框直排 · 浮层输入栏</span></div>
+      <div class="phone">
+        <div class="status"><span>17:12</span><span class="icons">5G ▮▮▮ 100%</span></div>
+        <div class="chat-head">
+          <div class="back-btn">‹</div>
+          <div class="chat-title-wrap">
+            <div class="chat-title">优化消息列表滚动体验</div>
+            <div class="chat-sub"><span class="dot run"></span><span>运行中 · gpt-5.2-codex</span></div>
+          </div>
+          <div class="icon-btn">⋯</div>
+        </div>
+        <div class="chat-body">
+          <div class="day-sep">今天</div>
+          <div class="user-msg">快速滚动时，怎样保持阅读位置不跳动？</div>
+          <div class="asst-msg">
+            <div>先锚定当前可见的第一条消息。加载更早内容后，把视口偏移还原到这条消息上。</div>
+            <div class="code-box">
+              <div class="code-top"><span>arkts</span><span>复制</span></div>
+              <div class="code-body">.maintainVisibleContentPosition(true)</div>
+            </div>
+            <div class="sub-strip">
+              <span class="dot run"></span>
+              <span class="label">子任务已完成 · 检查滚动锚定行为</span>
+              <span>16:12 ›</span>
+            </div>
+            <div>再分别验证加载历史和收到流式新消息两种边界情况，确保阅读中不会被拉到底部。</div>
+            <div class="asst-actions"><span>16:14</span><span>复制</span></div>
+          </div>
+        </div>
+        <div class="composer-wrap">
+          <div class="composer">
+            <div class="composer-placeholder">继续对话…</div>
+            <div class="composer-bar">
+              <div class="model-chips">
+                <span class="chip-mono">gpt-5.2 ▾</span>
+                <span class="chip-mono">自动审批 ▾</span>
+              </div>
+              <div class="stop-btn" title="停止"><div class="stop-sq"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+    </div>
+
+    <!-- 03 审批与问答 -->
+    <div class="col">
+      <div class="cap"><strong>03 审批与问答</strong><span>克制悬浮卡 · 高辨识主操作</span></div>
+      <div class="phone">
+        <div class="status"><span>17:12</span><span class="icons">5G ▮▮▮ 100%</span></div>
+        <div class="chat-head">
+          <div class="back-btn">‹</div>
+          <div class="chat-title-wrap">
+            <div class="chat-title">确认发布前的签名与测试项</div>
+            <div class="chat-sub"><span class="dot warn"></span><span>等待你处理 · 2 项</span></div>
+          </div>
+          <div class="icon-btn">⋯</div>
+        </div>
+        <div class="dim-chat">
+          <div class="req-card">
+            <div class="req-head">
+              <div class="req-head-left"><span class="dot warn"></span><span>请求执行命令</span></div>
+              <span class="req-tag">command</span>
+            </div>
+            <div class="cmd-box">npm run test:ui</div>
+            <div class="btn-pair">
+              <div class="btn btn-ghost">拒绝</div>
+              <div class="btn btn-solid">允许一次</div>
+            </div>
+          </div>
+
+          <div class="req-card">
+            <div class="req-head">
+              <div class="req-head-left"><span class="dot warn"></span><span>等待你的选择</span></div>
+              <span class="req-tag">input</span>
+            </div>
+            <div style="font-size:12px;font-weight:600;">是否继续部署到测试环境？</div>
+            <div class="q-opt selected">
+              <div class="radio"></div>
+              <div class="q-text"><strong>继续</strong><span>部署当前签名构建</span></div>
+            </div>
+            <div class="q-opt">
+              <div class="radio"></div>
+              <div class="q-text"><strong>暂停</strong><span>先人工检查差异</span></div>
+            </div>
+            <div class="btn btn-solid" style="height:32px;font-size:11.5px;">提交回答</div>
+          </div>
+        </div>
+        <div class="composer-wrap">
+          <div class="composer">
+            <div class="composer-placeholder">或直接输入补充说明…</div>
+            <div class="composer-bar">
+              <div class="model-chips">
+                <span class="chip-mono">gpt-5.2 ▾</span>
+              </div>
+              <div class="stop-btn"><span class="send-arrow">↑</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="note"><strong>1. 砍掉“彩色便签风”</strong>去掉橙/蓝/紫/绿大面积底色，统一用黑/白/中性灰建立秩序，只用 6px 状态圆点传递运行/审批/失败。</div>
+    <div class="note"><strong>2. 去掉“框中框”</strong>会话列表改用极细分割线；AI 回复直接排在干净画布上，像 Linear / Claude 一样读代码和文字。</div>
+    <div class="note"><strong>3. 收敛操作控件</strong>合并冗余的「刷新/设置/搜索」药丸与双行「未设置」，底部只留一个通透浮层输入胶囊。</div>
+  </div>
+</div>
+
+<script>
+  const stage = document.getElementById('stage');
+  const btnLight = document.getElementById('btnLight');
+  const btnDark = document.getElementById('btnDark');
+  btnLight.addEventListener('click', () => {
+    stage.classList.remove('dark');
+    btnLight.classList.add('active');
+    btnDark.classList.remove('active');
+  });
+  btnDark.addEventListener('click', () => {
+    stage.classList.add('dark');
+    btnDark.classList.add('active');
+    btnLight.classList.remove('active');
+  });
+</script>
+</body>
+</html>

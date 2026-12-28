@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>T3 Code · HarmonyOS 7 界面设计</title>
+<style>
+:root{
+  color-scheme:light;
+  --board:#e9efef;--ink:#16232e;--sub:#526473;--dim:#627481;--line:#112d4517;
+  --page:#f4f7fa;--surface:#fff;--tint:#e9eff4;--control:#e2eaf0;--accent:#00684e;
+  --on:#fff;--mint:#dcf4ea;--hero:#c1efdf;--amber:#d58010;--warn:#874900;--warm:#fff1db;
+  --blue:#375f92;--ice:#e5eefb;--violet:#725490;--lilac:#f0eafb;
+  --code:#13232e;--codeText:#e1edf7;--soft:#ffffffa6;--track:#1936460e;
+  --lift:0 .2em .6em #143e4d06,0 .05em .15em #143e4d08;
+  --body:"HarmonyOS Sans SC","HarmonyOS Sans","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"SFMono-Regular",Consolas,monospace;
+}
+[data-theme=dark]{
+  color-scheme:dark;
+  --board:#151f26;--ink:#eff4f7;--sub:#acbac6;--dim:#9bafbd;--line:#d2e8ff1a;
+  --page:#10171e;--surface:#1d252e;--tint:#25303b;--control:#283440;--accent:#86e6bd;
+  --on:#0b2520;--mint:#193932;--hero:#154239;--amber:#ffc069;--warn:#f9c580;--warm:#352d27;
+  --blue:#b1d1ff;--ice:#203953;--violet:#d6baff;--lilac:#372d48;
+  --code:#0a1118;--soft:#273541b3;--track:#ebf9ff0d;--lift:0 .2em .6em #00000012;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--board);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,figure,pre{margin:0}
+input,button{font:inherit;color:inherit;border:0;background:transparent;min-width:0;padding:0}
+button,summary{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+button{display:inline-flex;align-items:center;justify-content:center;gap:.42em;white-space:nowrap;transition:background .2s,transform .18s}
+button:active:not(:disabled){transform:scale(.966)}
+button:disabled{cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+svg{display:block}
+.ico{width:1.24em;height:1.24em;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.row{display:flex;align-items:center}
+.fill{flex:1;min-width:0}
+.muted{color:var(--sub)}
+.green{color:var(--accent)}
+.board{width:95%;max-width:1696px;margin:auto;padding:clamp(18px,2vw,36px) 0 28px}
+.mast{gap:14px;margin-bottom:clamp(19px,2vw,35px)}
+.mark{width:2.55em;height:2.55em;flex:none;filter:drop-shadow(0 .18em .35em #00483418)}
+h1{font-size:clamp(21px,1.7vw,29px);font-weight:700;letter-spacing:-.04em}
+.deviceName{font-size:14px;font-weight:500;color:var(--sub);padding-left:16px;border-left:1px solid var(--line);letter-spacing:.01em}
+.switch{display:flex;position:relative;isolation:isolate;background:var(--track);padding:4px;border-radius:99px}
+.switch:before{content:"";border-radius:inherit;position:absolute;inset:4px auto 4px 4px;width:calc(50% - 4px);background:var(--surface);box-shadow:0 2px 7px #172a3814,0 0 1px #1234;z-index:-1;transition:transform .28s cubic-bezier(.2,.8,.3,1)}
+.switch.second:before{transform:translateX(100%)}
+.switch button{flex:1;font-weight:550;border-radius:inherit;color:var(--sub)}
+.switch [aria-pressed=true]{color:var(--accent);font-weight:650}
+.themes{margin-left:auto;width:178px;height:44px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(16px,1.8vw,34px)}
+figcaption{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;margin:0 0 12px 6px}
+figcaption span{font:600 12px var(--mono);color:var(--accent);letter-spacing:.06em}
+figcaption:after{content:"";height:1px;background:var(--line);flex:1;margin-left:4px}
+.device{container-type:inline-size;isolation:isolate}
+.rim{position:relative;background:linear-gradient(125deg,#9fa9aa,#495459 11%,#b1bcbf 27%,#4b545a 52%,#99a5ab 79%,#404b53);padding:1.85cqw;border-radius:11.7cqw;box-shadow:inset 0 0 0 .22cqw #6b7479,inset 0 0 .5cqw .33cqw #f2f5f672,0 .5cqw 1.2cqw #0d20302b,0 3.6cqw 6.8cqw -2.4cqw #102a3c33}
+.rim:before{position:absolute;content:"";inset:.46cqw;background:#090d10;border-radius:11.25cqw}
+.rim:after{content:"";position:absolute;right:-.43cqw;top:44cqw;width:.55cqw;height:33cqw;border-radius:0 .45cqw .45cqw 0;background:linear-gradient(#8a989d,#56636b 60%,transparent 60% 75%,#8a989d 75%,#56636b)}
+.screen{container-type:inline-size;position:relative;overflow:hidden;background:var(--page);border-radius:9.94cqw;aspect-ratio:390/840}
+.phone{display:flex;flex-direction:column;position:absolute;inset:0;font-size:2.5641cqw;line-height:1.45;letter-spacing:0}
+.status{height:4.65em;flex:none;display:flex;align-items:center;position:relative;padding:0 2.65em;gap:.55em;font-family:"Segoe UI",Arial,sans-serif}
+.clock{font-size:1.58em;font-weight:650;margin-right:auto}
+.lenses{position:absolute;left:50%;top:50%;translate:-50% -50%;width:1.18em;height:1.18em;background:radial-gradient(circle at 42% 40%,#253446 0,#080909 38%);border-radius:50%;box-shadow:-2.3em 0 #090b0c,2.3em 0 #090b0c}
+.radio{width:4.1em;height:1.6em}
+.battery{font:bold 1.1em/1.24 Arial;width:2.18em;text-align:center;border-radius:.4em;background:var(--ink);color:var(--page);position:relative}
+.battery:after{content:"";position:absolute;right:-.24em;width:.15em;height:.52em;top:.36em;background:var(--ink);border-radius:.1em}
+.gesture{height:2.6em;flex:none;display:grid;place-items:center}
+.gesture:after{content:"";width:10.5em;height:.48em;background:var(--ink);opacity:.25;border-radius:1em}
+.scroll{overflow:auto;scrollbar-width:none;overscroll-behavior:contain;flex:1;min-height:0}
+.scroll::-webkit-scrollbar{display:none}
+.round{width:2.35em;height:2.35em;border-radius:50%;background:var(--surface);font-size:1.65em;box-shadow:var(--lift);flex:none}
+.title{font-size:2.75em;letter-spacing:-.04em;line-height:1.25;font-weight:680}
+.card{background:var(--surface);border-radius:2.1em;box-shadow:var(--lift)}
+.cta{border-radius:4em;font-weight:650;font-size:1.65em;height:3.13em;background:var(--accent);color:var(--on);box-shadow:0 .42em .9em #005b411b}
+.cta:disabled{background:var(--control);color:var(--dim);box-shadow:none}
+.dot{display:inline-block;width:.56em;height:.56em;border-radius:50%;background:currentColor;flex:none}
+.badge{display:inline-flex;align-items:center;gap:.4em;border-radius:5em;color:var(--accent);background:var(--mint);font-size:1.25em;font-weight:600;line-height:1.82;padding:0 .75em;white-space:nowrap}
+.badge .ico{width:1.12em;height:1.12em}
+.hint{font-size:1.35em;color:var(--sub);line-height:1.55}
+.login{background:radial-gradient(ellipse 86% 34% at 87% 8%,var(--hero),transparent 93%),var(--page)}
+.login .scroll{padding:0 2.45em}
+.brand{font-size:1.95em;font-weight:700;letter-spacing:-.04em;gap:.52em;margin-top:.72em}
+.brand .mark{width:1.92em;height:1.92em}
+.brand .round{font-size:.81em;margin-left:auto;background:var(--soft)}
+.welcome{position:relative;isolation:isolate;padding:4.8em 0 3.1em}
+.welcome .title{font-size:3.12em}
+.welcome p{font-size:1.45em;margin-top:.58em;color:var(--sub)}
+.art{position:absolute;right:-2.45em;top:-.9em;width:17.6em;z-index:-1}
+.methods{height:4.85em;background:var(--control);margin-bottom:2.7em;padding:.4em}
+.methods:before{inset:.4em auto .4em .4em;width:calc(50% - .4em)}
+.methods button{font-size:1.54em}
+.label{display:block;font-weight:600;font-size:1.48em;margin:0 0 .58em .2em}
+.field{background:var(--surface);border-radius:1.65em;height:5.65em;gap:1.25em;padding:0 1.65em;margin-bottom:2.15em;box-shadow:var(--lift);color:var(--sub)}
+.field:focus-within{box-shadow:0 0 0 .15em var(--accent)}
+.field>.ico{height:2em;width:2em}
+.field input,.search input,.composer input{font-size:1.62em;outline:none;flex:1;width:0;color:var(--ink);caret-color:var(--accent)}
+input::placeholder{color:var(--dim)}
+.field button{font-weight:600;font-size:1.4em;color:var(--accent);height:100%}
+.field button:disabled{color:var(--dim)}
+#otp{letter-spacing:.21em;font-weight:600;font-variant-numeric:tabular-nums}
+#otp:placeholder-shown{letter-spacing:0;font-weight:400}
+#loginAction{width:100%;margin-top:.3em}
+summary{list-style:none;display:flex;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary>.ico:last-child{transition:transform .22s}
+details[open]>summary>.ico:last-child{transform:rotate(180deg)}
+.advanced summary{font-size:1.44em;color:var(--sub);justify-content:center;gap:.32em;padding:1.55em 0}
+.advanced .field{margin-bottom:1em}
+.privacy{display:flex;justify-content:center;align-items:center;gap:.46em;margin:1.6em auto 1.1em;color:var(--sub);font-size:1.29em}
+.privacy .ico{color:var(--accent)}
+.top{padding:.8em 2em 1.65em;gap:.95em}
+.top .title{margin-right:auto}
+.search{height:4.6em;margin:0 1.7em;font-size:1em;border-radius:5em;gap:.9em;padding:0 1.5em;background:var(--surface);color:var(--dim)}
+.search .ico{width:2em;height:2em}
+.search input{font-size:1.54em}
+.search button{height:100%;color:var(--sub)}
+.chips{margin:1.5em 1.65em 1.65em;gap:.65em}
+.chips button{font-size:1.34em;font-weight:550;flex:1;color:var(--sub);border-radius:5em;height:2.55em;background:var(--surface)}
+.chips button[aria-pressed=true]{background:var(--accent);color:var(--on)}
+.chips small{font-size:.94em;opacity:.86}
+.inbox .scroll{padding:0 1.6em 1em}
+.thread{display:block;width:100%;text-align:left;padding:1.54em 1.7em;position:relative;margin-bottom:1.08em}
+.thread strong{font-size:1.76em;font-weight:630;flex:1}
+.thread time{font-size:1.27em;color:var(--dim)}
+.thread .meta{gap:.65em;margin-top:1.04em}
+.project{color:var(--sub);background:var(--page);font-weight:500}
+.subtask{background:var(--ice);color:var(--blue)}
+.phase{margin-left:auto;color:var(--dim);display:flex;align-items:center;gap:.42em;font-size:1.28em}
+.phase .ico{width:1.12em}
+[data-state=running] .phase{color:var(--accent);font-weight:550}
+[data-state=pending]:before{content:"";position:absolute;left:.38em;top:1.75em;bottom:1.75em;width:.38em;border-radius:9em;background:var(--amber)}
+[data-state=pending] .phase{background:var(--warm);color:var(--warn);font-weight:600;padding:.13em .67em;border-radius:2em}
+.empty{margin:5em auto;text-align:center}
+.create{align-self:flex-end;padding:0 1.44em;margin:.46em 1.05em .55em;box-shadow:0 .45em 1.2em #004c3a30}
+.chatHead{padding:.6em 1.6em 1.35em;gap:.88em;border-bottom:1px solid var(--line)}
+.chatHead .round{font-size:1.5em}
+.chatHead h2{font-size:1.73em;line-height:1.4}
+.chatHead p{font-size:1.22em;color:var(--sub);margin-top:.26em}
+.chatHead .badge{font-size:1.19em}
+.chat .scroll{padding:1.45em 1.85em .2em}
+.question{margin-left:auto;width:fit-content;background:var(--mint);border-radius:1.35em 1.35em .4em 1.35em;font-size:1.57em;padding:.82em 1.07em}
+.byline{margin:1.65em 0 1.13em;gap:.8em}
+.byline .mark{width:2.6em;height:2.6em}
+.byline strong{font-size:1.49em}
+.byline time{font-size:1.24em;color:var(--dim)}
+.prose{font-size:1.54em;line-height:1.62}
+.delegate{margin:1.28em 0;background:var(--surface);border:1px solid var(--line);border-radius:1.45em}
+.delegate summary{height:4.48em;padding:0 1.26em;gap:.85em}
+.delegate summary .ico,.activity summary .ico{width:1.76em;height:1.76em;color:var(--sub)}
+.delegate summary .ico:first-child{color:var(--accent);width:1.93em;height:1.93em}
+.delegate strong,.activity strong{font-size:1.43em;font-weight:600}
+.delegate .hint,.activity .hint{font-size:1.26em;margin-left:auto}
+.delegate p,.activity p{padding:.3em 1.1em 1em}
+.tableBox{border-radius:1.48em;border:1px solid var(--line);overflow:hidden;background:var(--surface)}
+table{width:100%;font-size:1.42em;font-variant-numeric:tabular-nums;border-collapse:collapse;text-align:left;table-layout:fixed}
+th,td{padding:.53em 1em;line-height:1.37}
+th{background:var(--control);font-weight:600;font-size:.96em;color:var(--sub)}
+th:last-child,td:last-child{text-align:right}
+th:nth-child(2),td:nth-child(2){width:38%}
+tr:nth-child(even) td{background:var(--tint)}
+td>span{display:inline-flex;align-items:center;gap:.45em;color:var(--accent)}
+td .dot{width:.45em;height:.45em}
+.code{background:var(--code);color:var(--codeText);margin:1.35em 0 1.12em;border-radius:1.56em;padding:1em 1.35em 1.42em}
+.code .row{justify-content:space-between}
+.lang{font:600 1.23em/1.72 var(--mono);color:#9fefcf;background:#86e6bd20;border-radius:3em;padding:0 .73em}
+.code button{font-size:1.27em;height:2.15em;color:#d2dee5}
+pre{font:1.46em/1.48 var(--mono);margin-top:.34em;white-space:pre-wrap}
+pre span{color:#86e6bd}
+.file{font-size:1.32em;padding:.48em .85em;background:var(--surface);border:1px solid var(--line);border-radius:.9em;gap:.6em}
+.file .ico{color:var(--accent)}
+.file small{font-size:.92em;color:var(--dim)}
+.activity{margin-top:1.18em;border-top:1px solid var(--line)}
+.activity summary{gap:.8em;padding:1.12em .3em .52em;color:var(--sub)}
+.activity summary .ico:first-child{color:var(--accent)}
+.composer{margin:.5em 1.4em .3em;padding:1.25em 1.35em 1.1em;border-radius:2.55em;background:var(--surface);border:1px solid var(--line);box-shadow:0 -.2em 1.4em #0b2b3906,0 .5em 1.5em #0b2b3908}
+.composer .row{gap:1em}
+.composer input{height:2.1em;padding-left:.18em;font-size:1.58em}
+.composer .row+.row{margin-top:.85em}
+.add{font-size:1.7em;width:2em;height:2em;border-radius:50%;background:var(--tint)}
+.options{font-size:1.3em;background:var(--page);color:var(--sub);border-radius:3em;padding:.55em .84em;font-weight:550}
+.stop{font-size:1.5em;width:2.55em;height:2.55em;border-radius:50%;background:var(--ink);color:var(--page);margin-left:auto}
+.stop:before{content:"";height:.87em;width:.87em;border-radius:.18em;background:currentColor}
+.stop.idle:before{display:none}
+.stop.idle{background:var(--accent);color:var(--on)}
+.settings .top{padding-left:1.65em;gap:1.3em}
+.settings .title{font-size:2.35em}
+.settings .scroll{padding:0 1.65em}
+.group{font-size:1.39em;font-weight:550;color:var(--sub);margin:1.04em 0 .52em .77em}
+.group:first-child{margin-top:.34em}
+.settings .card{padding:0 1.65em}
+.setting{gap:1.16em;min-height:5.65em;width:100%;text-align:left}
+.setting+.setting{border-top:1px solid var(--line)}
+.setting b{font-size:1.58em;font-weight:550}
+.setting .hint{font-size:1.33em;margin-top:.34em}
+.setting .badge{font-weight:550}
+.tile{display:grid;place-items:center;font-size:1.62em;height:2.16em;width:2.16em;border-radius:.79em;color:var(--accent);background:var(--mint);flex:none}
+.tile.blue{color:var(--blue);background:var(--ice)}
+.tile.purple{color:var(--violet);background:var(--lilac)}
+.tile.gray{background:var(--tint);color:var(--sub)}
+.settings .env{background:linear-gradient(110deg,var(--mint),var(--surface) 88%);padding:0 1.5em}
+.env .setting{min-height:8.95em}
+.env .tile{font-size:2.17em;background:var(--accent);color:var(--on)}
+.env b{font-size:1.81em}
+.env button,.setting .copy{font-size:1.37em;color:var(--accent);font-weight:600;height:2.5em}
+.env button{border-radius:2em;padding:0 .88em;background:var(--mint)}
+.indent{margin-left:4.66em;width:auto;min-height:5.4em}
+.setting code{font:1.38em/1.5 var(--mono);color:var(--sub)}
+.fingerprint{display:flex;flex-direction:column;align-items:flex-start;gap:.5em;padding:1.18em 0 1.32em}
+.fingerprint b{font-size:1.36em;color:var(--sub);font-weight:500}
+.setting>.ico{font-size:1.42em;color:var(--dim)}
+.setting .value{font-size:1.36em;color:var(--sub)}
+.about{min-height:7.2em}
+.about .mark{width:3.5em;height:3.5em}
+.about .hint{font-size:1.24em}
+.notes{margin-top:clamp(28px,2.7vw,52px);padding-top:18px;border-top:1px solid var(--line)}
+.notes h2{font-size:16px;margin-bottom:14px}
+.notes p{font-size:14px;line-height:1.7;color:var(--sub)}
+.notes strong{display:block;font-size:14px;margin-bottom:4px;font-weight:600;color:var(--ink)}
+.notes strong span{color:var(--accent);padding:0 .4em}
+.toast{position:absolute;bottom:5em;left:50%;translate:-50% 0;max-width:88%;width:max-content;font-size:1.38em;padding:.85em 1.3em;background:var(--ink);color:var(--page);border-radius:1.5em;box-shadow:0 .7em 2em #0002;pointer-events:none;z-index:5}
+.scrim{position:absolute;inset:0;background:#06122054;display:flex;align-items:flex-end;z-index:3}
+.sheet{background:var(--surface);padding:2em 2em 3.5em;width:100%;border-radius:3em 3em 0 0}
+.sheet h3{font-size:1.9em;margin-bottom:.8em}
+.sheet p{font-size:1.5em;line-height:1.7;color:var(--sub);margin-bottom:.9em}
+.sheet button{font-size:1.55em;width:100%;min-height:3.25em;border-top:1px solid var(--line);color:var(--accent)}
+@media(max-width:1099px){
+ .board{max-width:862px;width:94%}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 3vw}
+ .deviceName{font-size:13px}.mast{gap:10px}.themes{width:154px}
+}
+@media(max-width:619px){
+ .board{width:92%;max-width:425px}.grid{grid-template-columns:1fr;gap:27px}
+ .mast{flex-wrap:wrap}.mast .mark{width:34px;height:34px}.deviceName{order:3;width:100%;border:0;padding:0}
+ .themes{width:134px;font-size:13px;height:38px}.notes .grid{gap:14px}
+}
+@media(prefers-reduced-motion:reduce){*,:before,:after{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="brandGradient" x2=".8" y2="1"><stop stop-color="#14896a"/><stop offset="1" stop-color="#004b40"/></linearGradient>
+    <symbol id="brand" viewBox="0 0 48 48">
+      <rect width="48" height="48" rx="15" fill="url(#brandGradient)"/>
+      <path fill="#f4fff9" d="M8 13h18l-3.2 5.4h-4.1V35H13V18.4H8z"/>
+      <path fill="#9af1ca" d="M29.2 13h10.1v4.5l-5.4 5.1c4.1.6 6.3 2.8 6.3 6 0 4.2-3.5 6.7-8.5 6.7h-10v-5.2h9.6c2 0 3.1-.7 3.1-2.1s-1.1-2.1-3.1-2.1h-6v-3.4l5-4.4h-4.2z"/>
+    </symbol>
+  </defs>
+</svg>
+<main class="board">
+  <header class="row mast">
+    <svg class="mark" aria-hidden="true"><use href="#brand"/></svg>
+    <h1>T3 Code</h1>
+    <span class="deviceName">HarmonyOS 7　/　Mate 70 Pro　·　界面优化概念稿</span>
+    <div class="switch themes" role="group" aria-label="预览主题">
+      <button aria-pressed="true" data-theme-choice="light"><i data-i="sun"></i>浅色</button>
+      <button aria-pressed="false" data-theme-choice="dark"><i data-i="moon"></i>深色</button>
+    </div>
+  </header>
+  <div class="grid phones">
+    <figure id="login">
+      <figcaption><span>01</span>登录</figcaption>
+      <div class="device"><div class="rim"><div class="screen"><section class="phone login" aria-label="登录预览">
+        <div class="scroll">
+          <div class="row brand"><svg class="mark" aria-hidden="true"><use href="#brand"/></svg>T3 Code<button class="round" data-go="settings" aria-label="设置"><i data-i="gear"></i></button></div>
+          <div class="welcome">
+            <svg class="art" viewBox="0 0 180 160" aria-hidden="true">
+              <defs>
+                <linearGradient id="pane" x2=".9" y2=".65"><stop stop-color="#ecfff5"/><stop offset="1" stop-color="#74dec0"/></linearGradient>
+                <linearGradient id="edge" x2="1" y2="0"><stop stop-color="#57d9be"/><stop offset=".5" stop-color="#219d88"/><stop offset="1" stop-color="#076a5b"/></linearGradient>
+                <linearGradient id="face" x2=".9" y2="1"><stop stop-color="#42bf9b"/><stop offset="1" stop-color="#00654e"/></linearGradient>
+                <g id="layer">
+                  <path d="M36 61v8q0 5 6 8l52 26q8 4 16 0l52-26q6-3 6-8v-8" fill="url(#edge)"/>
+                  <path d="M42 55l52-26q8-4 16 0l52 26q12 6 0 12l-52 26q-8 4-16 0L42 67q-12-6 0-12Z" fill="url(#pane)" stroke="#d6fff0" stroke-width="1.2"/>
+                </g>
+              </defs>
+              <g fill="none" stroke="#29a58b" stroke-width="1.1" opacity=".45"><path d="M-4 44l32 16 59-30 26 13 76-38M21 130l87-44 86 43M59 9l123 61M117 121l54-27 13 7"/></g>
+              <g fill="#42c39f"><circle cx="28" cy="60" r="3"/><circle cx="59" cy="9" r="2.7"/><circle cx="171" cy="94" r="2.9"/></g>
+              <use href="#layer" y="35" opacity=".26"/><use href="#layer" y="17.5" opacity=".65"/>
+              <use href="#layer"/>
+              <path d="M42 55l52-26q8-4 16 0l52 26q12 6 0 12l-52 26q-8 4-16 0L42 67q-12-6 0-12Z" fill="url(#face)" stroke="#a0f3d6" stroke-width="1.15"/>
+              <path d="M81 56l19 1-2 10M105 72l19-10" fill="none" stroke="#e8fff7" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <h2 class="title">连接工作站</h2><p>在手机上继续编程</p>
+          </div>
+          <div class="switch methods" role="group" aria-label="连接方式">
+            <button aria-pressed="true">T3 Connect</button><button aria-pressed="false">主机直连</button>
+          </div>
+          <div id="connect">
+            <label class="label" for="email">工作邮箱</label>
+            <div class="field row"><i data-i="mail"></i><input type="email" id="email" autocomplete="off" value="lin@example.com" placeholder="输入邮箱地址"></div>
+            <label class="label" for="otp">邮箱验证码</label>
+            <div class="field row"><i data-i="shield"></i><input id="otp" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 位验证码" value="620815"><button id="request">重新获取</button></div>
+          </div>
+          <div id="direct" hidden>
+            <label class="label" for="host">主机地址</label>
+            <div class="field row"><i data-i="monitor"></i><input type="url" id="host" autocomplete="off" placeholder="https://host.example.com"></div>
+            <label class="label" for="token">会话令牌</label>
+            <div class="field row"><i data-i="key"></i><input type="password" id="token" autocomplete="off" placeholder="粘贴主机提供的令牌"><button id="reveal" aria-label="显示令牌"><i data-i="eye"></i></button></div>
+          </div>
+          <button class="cta" id="loginAction">登录并连接<i data-i="arrow"></i></button>
+          <details class="advanced">
+            <summary>高级选项<i data-i="down"></i></summary>
+            <label class="label" for="relay">Relay 地址</label>
+            <div class="field row"><i data-i="link"></i><input type="url" id="relay" value="https://relay.example.com" autocomplete="off"></div>
+          </details>
+        </div>
+        <p class="privacy"><i data-i="lock"></i>仅在本机保存连接配置，不保存登录凭据</p>
+      </section></div></div></div>
+    </figure>
+    <figure id="inbox">
+      <figcaption><span>02</span>会话列表</figcaption>
+      <div class="device"><div class="rim"><div class="screen"><section class="phone inbox" aria-label="收件箱预览">
+        <div class="top row"><h2 class="title">收件箱</h2><button class="round" id="refresh" aria-label="刷新"><i data-i="refresh"></i></button><button class="round" data-go="settings" aria-label="设置"><i data-i="gear"></i></button></div>
+        <div class="search row"><i data-i="search"></i><input type="search" id="search" aria-label="搜索会话或项目" placeholder="搜索会话或项目"><button id="sort" aria-label="按更新时间排序"><i data-i="sort"></i></button></div>
+        <div class="chips row" role="group" aria-label="筛选会话">
+          <button data-filter="all" aria-pressed="true">全部 <small>5</small></button>
+          <button data-filter="pending" aria-pressed="false">待审批 <small>1</small></button>
+          <button data-filter="running" aria-pressed="false">运行中 <small>2</small></button>
+          <button data-filter="done" aria-pressed="false">已完成 <small>2</small></button>
+        </div>
+        <div class="scroll"><div id="threads"></div><p hidden class="empty hint">没有匹配的会话</p></div>
+        <button class="cta create"><i data-i="plus"></i>新建会话</button>
+      </section></div></div></div>
+    </figure>
+    <figure id="chat">
+      <figcaption><span>03</span>聊天详情</figcaption>
+      <div class="device"><div class="rim"><div class="screen"><section class="phone chat" aria-label="聊天详情预览">
+        <div class="row chatHead">
+          <button class="round" data-go="inbox" aria-label="返回收件箱"><i data-i="back"></i></button>
+          <div class="fill"><h2>整理本周构建报告</h2><p><span id="runState">运行中</span> · GPT-5 · 2 个子任务</p></div>
+          <span class="badge"><span class="dot"></span>实时</span><button class="round" id="menu" aria-label="更多操作"><i data-i="more"></i></button>
+        </div>
+        <div class="scroll">
+          <p class="question">汇总本周构建结果，附上复查命令。</p>
+          <div class="row byline"><svg class="mark" aria-hidden="true"><use href="#brand"/></svg><strong>T3 助手</strong><time>10:23</time></div>
+          <p class="prose">编译和单元测试均已通过，正在打包。<br>本次构建的各阶段耗时如下。</p>
+          <details class="delegate">
+            <summary><i data-i="check"></i><strong>子任务已完成</strong><span class="hint">核对测试结果</span><i data-i="down"></i></summary>
+            <p class="hint">已核对 48 项单元测试，全部通过。另一个子任务正在收集打包日志。</p>
+          </details>
+          <div class="tableBox">
+            <table aria-label="构建结果">
+              <thead><tr><th>构建阶段</th><th>状态</th><th>耗时</th></tr></thead>
+              <tbody>
+                <tr><td>编译</td><td><span><span class="dot"></span>已通过</span></td><td>9.2 秒</td></tr>
+                <tr><td>单元测试</td><td><span><span class="dot"></span>已通过</span></td><td>2.1 秒</td></tr>
+                <tr><td>打包</td><td><span class="muted"><span class="dot"></span><span id="packState" class="muted">进行中</span></span></td><td>—</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="code">
+            <div class="row"><span class="lang">Shell</span><button data-copy="node --test tests/*.test.mjs"><i data-i="copy"></i>复制</button></div>
+            <pre><span>node</span> --test tests/*.test.mjs</pre>
+          </div>
+          <button class="file" id="report"><i data-i="file"></i>构建报告.md <small>4 KB</small></button>
+          <details class="activity">
+            <summary><i data-i="pulse"></i><strong>执行活动</strong><span class="hint">3 条记录 · 11.3 秒</span><i data-i="down"></i></summary>
+            <p class="hint">读取构建日志<br>核对单元测试结果<br>生成构建报告</p>
+          </details>
+        </div>
+        <div class="composer">
+          <div class="row"><input id="message" aria-label="消息" autocomplete="off" placeholder="继续提问…"></div>
+          <div class="row"><button class="add" aria-label="添加附件"><i data-i="plus"></i></button><button class="options"><span>GPT-5 · 高强度 · 需审批</span><i data-i="down"></i></button><button class="stop" aria-label="停止运行" title="停止运行"></button></div>
+        </div>
+      </section></div></div></div>
+    </figure>
+    <figure id="settings">
+      <figcaption><span>04</span>设置与诊断</figcaption>
+      <div class="device"><div class="rim"><div class="screen"><section class="phone settings" aria-label="设置与诊断预览">
+        <div class="top row"><button class="round" data-go="inbox" aria-label="返回收件箱"><i data-i="back"></i></button><h2 class="title">设置与诊断</h2></div>
+        <div class="scroll">
+          <h3 class="group">当前环境</h3>
+          <div class="card env">
+            <div class="row setting">
+              <span class="tile"><i data-i="monitor"></i></span>
+              <div class="fill"><b id="environment">开发工作站</b><p class="hint"><span class="green">● 已连接</span> · T3 Connect</p></div>
+              <button id="switchEnv"><i data-i="switch"></i>切换</button>
+            </div>
+          </div>
+          <h3 class="group">消息推送</h3>
+          <div class="card">
+            <div class="row setting"><span class="tile blue"><i data-i="bell"></i></span><b class="fill">Push Kit</b><span class="badge"><span class="dot"></span>已注册</span></div>
+            <div class="row setting indent"><div class="fill"><code>28e4••••••••71b9</code></div><button class="copy" data-copy="28e4-demo-push-token-71b9"><i data-i="copy"></i>复制令牌</button></div>
+          </div>
+          <h3 class="group">设备安全</h3>
+          <div class="card">
+            <div class="row setting"><span class="tile"><i data-i="shield"></i></span><b class="fill">HUKS 密钥保护</b><span class="badge"><i data-i="check"></i>已启用</span></div>
+            <div class="setting indent fingerprint"><b>公钥指纹 · SHA-256</b><code>8F:2C:9A:41:6E:03:…:D5:72</code></div>
+          </div>
+          <h3 class="group">诊断与版本</h3>
+          <div class="card">
+            <button class="row setting" id="diagnosis"><span class="tile purple"><i data-i="pulse"></i></span><b class="fill">连接诊断</b><span class="value">正常 · 32 ms</span><i data-i="next"></i></button>
+            <button class="row setting" id="log"><span class="tile gray"><i data-i="file"></i></span><b class="fill">诊断日志</b><i data-i="next"></i></button>
+            <div class="row setting about"><svg class="mark" aria-hidden="true"><use href="#brand"/></svg><div class="fill"><b>T3 Code</b><p class="hint">com.lcw.t3companion</p></div><span class="value">v0.1.0</span></div>
+          </div>
+        </div>
+      </section></div></div></div>
+    </figure>
+  </div>
+  <section class="notes">
+    <h2>设计改进说明</h2>
+    <div class="grid">
+      <p><strong>多层选项<span>→</span>按连接方式填写</strong>常用字段保留标签，Relay 地址收进高级选项，首屏只需核对邮箱和验证码。</p>
+      <p><strong>操作挤在顶部<span>→</span>筛选与新建分区</strong>琥珀色竖线标出待审批会话，新建按钮放在右下角，单手更容易点到。</p>
+      <p><strong>长消息堆叠<span>→</span>先看结果，再看过程</strong>子任务和执行记录默认折叠，隔行底色方便横向核对状态和耗时。</p>
+      <p><strong>状态集中平铺<span>→</span>按用途分组</strong>环境、推送和密钥各有独立圆角卡片，状态与操作对齐在右侧，便于扫读。</p>
+    </div>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const paths = {
+  sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0',
+  moon:'M21 14A9.5 9.5 0 0 1 10 3a9.3 9.3 0 1 0 11 11Z',
+  gear:'M9.5 4 10 2h4l.6 2 2.7 1.6 2-.5 2.1 3.6-1.5 1.6v3.4l1.5 1.6-2.1 3.6-2-.5-2.7 1.6-.6 2h-4l-.5-2-2.8-1.6-2 .5-2.1-3.6 1.5-1.6v-3.4L2.6 8.7l2.1-3.6 2 .5Z M15.6 12a3.6 3.6 0 1 1-7.2 0 3.6 3.6 0 1 1 7.2 0',
+  mail:'M5 4.5h14a2.5 2.5 0 0 1 2.5 2.5v10a2.5 2.5 0 0 1-2.5 2.5H5A2.5 2.5 0 0 1 2.5 17V7A2.5 2.5 0 0 1 5 4.5ZM3 7l9 6.4L21 7',
+  shield:'M12 2 3.7 5.5v6c0 5.3 4.2 8.6 8.3 10.5 4.1-1.9 8.3-5.2 8.3-10.5v-6ZM8 12l2.5 2.5L16 9',
+  monitor:'M4 3.5h16q2 0 2 2V15q0 2-2 2H4q-2 0-2-2V5.5q0-2 2-2ZM12 17v3.5m-5 0h10',
+  key:'M10 13a6 6 0 1 1 2 2L5 22H2v-4l2-2h2v-2h2ZM17 7h.1',
+  eye:'M2 12q10-15 20 0-10 15-20 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  arrow:'M4 12h16m-7-7 7 7-7 7',up:'M12 20V4m-7 7 7-7 7 7',
+  down:'m6 9 6 6 6-6',back:'m15 4-8 8 8 8',next:'m9 5 7 7-7 7',
+  link:'M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2',
+  lock:'M5 10h14q1 0 1 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 1-2ZM7 10V7a5 5 0 0 1 10 0v3m-5 4v3',
+  refresh:'M20 9A8.5 8.5 0 0 0 4 8m16-5v6h-6M4 15a8.5 8.5 0 0 0 16 1M4 21v-6h6',
+  search:'M17.5 10.5a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM16 16l5 5',
+  sort:'M3 5h10M3 10h7M3 15h4m10-9v14m-4-4 4 4 4-4',
+  plus:'M12 4v16M4 12h16',more:'M5 12h.1M12 12h.1M19 12h.1',
+  check:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0ZM8 12l2.8 2.8L16.5 9',
+  copy:'M9 8h10q2 0 2 2v10q0 2-2 2H9q-2 0-2-2V10q0-2 2-2ZM3 16V4q0-2 2-2h10',
+  file:'M6 2h8l5 5v13q0 2-2 2H6q-2 0-2-2V4q0-2 2-2ZM13 2v6h6M8 12h7M8 16h5',
+  pulse:'M2 12h5l3-9 4 18 3-9h5',switch:'M3 7h17l-4-4m5 14H4l4 4',
+  bell:'M4 17q-1 0 0-2l1.4-2V10a6.6 6.6 0 0 1 13.2 0v3l1.4 2q1 2 0 2ZM10 20q2 3 4 0M12 2v1.4',
+  folder:'M4 5h5l2 2h9q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V7q0-2 2-2Z',
+  tree:'M9 2h6v6H9ZM2 16h6v6H2Zm14 0h6v6h-6ZM12 8v4M5 16v-4h14v4'
+};
+function icon(name) {
+  return '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[name]+'"'+(name==='more'?' style="stroke-width:3.6"':'')+'/></svg>';
+}
+$$('[data-i]').forEach(el=>el.outerHTML=icon(el.dataset.i));
+const statusBar = '<div class="status" aria-hidden="true"><span class="clock">10:24</span><span class="lenses"></span><svg class="radio" viewBox="0 0 41 16" fill="currentColor"><path d="M0 10h3v5H0zm5-3h3v8H5zm5-3h3v11h-3zm5-3h3v14h-3zM22 5Q31.5-3 41 5l-2.2 2Q31.5 1 24.2 7zm3.6 3.8q5.9-5.1 11.8 0l-2.1 2q-3.8-3.2-7.6 0zm3.4 3.6q2.5-2.2 5 0L31.5 15z"/></svg><span class="battery">86</span></div>';
+$$('.phone').forEach(p=>{
+  p.insertAdjacentHTML('afterbegin',statusBar);
+  p.insertAdjacentHTML('beforeend','<div class="gesture" aria-hidden="true"></div><div role="status" class="toast" hidden></div>');
+});
+function notify(el,msg){
+  const tip=el.closest('.phone').querySelector('.toast');
+  tip.textContent=msg;tip.hidden=false;
+  clearTimeout(tip.timeout);tip.timeout=setTimeout(()=>tip.hidden=true,2100);
+}
+function sheet(el,title,info,choices=[]){
+  const phone=el.closest('.phone');
+  const backdrop=document.createElement('div');
+  backdrop.className='scrim';
+  backdrop.innerHTML='<section class="sheet" role="dialog" aria-modal="true"><h3></h3><p></p></section>';
+  const panel=backdrop.firstChild;
+  panel.setAttribute('aria-label',title);
+  panel.querySelector('h3').textContent=title;
+  panel.querySelector('p').textContent=info;
+  const close=()=>{backdrop.remove();el.focus({preventScroll:true})};
+  for(const [label,action] of [...choices,['关闭',null]]){
+    const b=document.createElement('button'); b.textContent=label;
+    b.onclick=()=>{close();if(action)action()};panel.append(b);
+  }
+  backdrop.onclick=e=>{if(e.target===backdrop)close()};
+  backdrop.onkeydown=e=>{
+    if(e.key==='Escape')close();
+    if(e.key==='Tab'){
+      const first=panel.querySelector('button'),last=panel.lastElementChild;
+      if(e.shiftKey&&e.target===first){e.preventDefault();last.focus()}
+      else if(!e.shiftKey&&e.target===last){e.preventDefault();first.focus()}
+    }
+  };
+  phone.append(backdrop);panel.querySelector('button').focus({preventScroll:true});
+}
+function go(target){
+  const frame=$('#'+target);
+  frame.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'});
+  frame.animate([{opacity:.62},{opacity:1}],{duration:400});
+}
+$$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+function select(group,button){
+  $$(group+' button').forEach(b=>b.setAttribute('aria-pressed',b===button));
+  if($(group).classList.contains('switch'))$(group).classList.toggle('second',button===$(group).lastElementChild);
+}
+$$('.themes button').forEach(b=>b.onclick=()=>{
+  select('.themes',b);document.documentElement.dataset.theme=b.dataset.themeChoice;
+});
+let direct=false;
+const loginAction=$('#loginAction');
+function validate(){
+  const validMail=$('#email').value.trim()&&$('#email').validity.valid;
+  $('#request').disabled=!validMail;
+  loginAction.disabled=direct ? !/^https:\/\/[^\s/]+/.test($('#host').value)||!$('#token').value.trim()
+    : !validMail||!/^\d{6}$/.test($('#otp').value)||!/^https:\/\/[^\s/]+/.test($('#relay').value);
+}
+$$('.methods button').forEach((b,i)=>b.onclick=()=>{
+  direct=i===1;select('.methods',b);$('#connect').hidden=direct;$('#direct').hidden=!direct;
+  $('.advanced').hidden=direct;loginAction.innerHTML=(direct?'连接主机':'登录并连接')+icon('arrow');validate();
+});
+$$('.login input').forEach(el=>el.oninput=validate);
+$('#request').onclick=()=>{notify($('#request'),'演示验证码为 620815，未发送邮件');$('#otp').value='';$('#otp').focus();validate()};
+$('#reveal').onclick=()=>{const t=$('#token');t.type=t.type==='text'?'password':'text';$('#reveal').setAttribute('aria-label',t.type==='text'?'隐藏令牌':'显示令牌')};
+loginAction.onclick=()=>{go('inbox');notify($('#refresh'),'演示模式 · 已打开收件箱')};
+validate();
+const threads=[
+ ['审核上线前的变更','刚刚','T3 Code','pending',0,'等待批准发布分支的合并请求。'],
+ ['整理本周构建报告','12分钟前','T3 Code','running',2,'编译和单元测试已通过。'],
+ ['优化首页加载速度','36分钟前','Web Console','running',1,'正在分析首屏加载耗时。'],
+ ['核对推送测试结果','2小时前','Companion','done',0,'推送与通知跳转测试均已通过。'],
+ ['同步项目文档','昨天','Docs','done',0,'已更新环境配置与调试说明。']
+];
+let current='all',reverse=false;
+function paintThreads(){
+  const list=$('#threads');list.replaceChildren();
+  const query=$('#search').value.toLowerCase().trim();
+  const rows=threads.filter(t=>(current==='all'||t[3]===current)&&(t[0]+t[2]).toLowerCase().includes(query));
+  if(reverse)rows.reverse();
+  $('.empty').hidden=rows.length>0;
+  rows.forEach(([title,when,project,state,count,detail])=>{
+    const b=document.createElement('button');b.className='thread card';b.dataset.state=state;
+    const phase={pending:'待审批',running:'<span class="dot"></span>运行中',done:icon('check')+'已完成'}[state];
+    const agents=count?'<span class="badge subtask">'+icon('tree')+count+' 个子任务</span>':'';
+    b.innerHTML='<span class="row"><strong>'+title+'</strong><time>'+when+'</time></span><span class="row meta"><span class="badge project">'+icon('folder')+project+'</span>'+agents+'<span class="phase">'+phase+'</span></span>';
+    b.onclick=()=>title===threads[1][0]?go('chat'):sheet(b,title,detail);
+    list.append(b);
+  });
+}
+$$('.chips button').forEach(b=>b.onclick=()=>{select('.chips',b);current=b.dataset.filter;paintThreads()});
+$('#search').oninput=paintThreads;
+$('#sort').onclick=()=>{reverse=!reverse;paintThreads();notify($('#sort'),reverse?'最早更新在前':'最近更新在前')};
+$('#refresh').onclick=()=>notify($('#refresh'),'会话已更新');
+$('.create').onclick=()=>sheet($('.create'),'新建会话','选择要使用的项目。',['T3 Code','Web Console','Companion'].map(name=>[name,()=>notify($('.create'),name+' · 演示草稿已创建')]));
+paintThreads();
+$$('[data-copy]').forEach(b=>b.onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText(b.dataset.copy);
+    notify(b,b.classList.contains('copy')?'示例令牌已复制':'命令已复制');
+  }catch{sheet(b,'请手动复制',b.dataset.copy)}
+});
+$('#menu').onclick=()=>sheet($('#menu'),'会话信息','T3 Code · 开发工作站 · GPT-5',[['查看执行活动',()=>{$('.activity').open=true;$('.activity').scrollIntoView({block:'nearest'})}]]);
+$('#report').onclick=()=>sheet($('#report'),'构建报告.md','编译用时 9.2 秒，48 项单元测试全部通过，用时 2.1 秒。');
+$('.options').onclick=()=>sheet($('.options'),'运行选项','GPT-5 · 选择推理强度和审批模式。',['高强度 · 需审批','默认强度 · 需审批','默认强度 · 只读'].map(mode=>[mode,()=>$('.options span').textContent='GPT-5 · '+mode]));
+$('.add').onclick=()=>sheet($('.add'),'添加附件','使用示例文件预览附件。',[['构建报告.md',()=>{$('#message').value='请检查构建报告.md'}]]);
+$('.stop').onclick=()=>{
+  const stop=$('.stop'),idle=stop.classList.contains('idle');
+  if(idle&&!$('#message').value.trim()){notify(stop,'请输入消息');$('#message').focus();return}
+  if(idle){$('#message').value='';notify(stop,'演示模式 · 已恢复运行')}
+  else notify(stop,'已停止运行');
+  stop.classList.toggle('idle',!idle);
+  stop.innerHTML=idle?'':icon('up');
+  stop.title=idle?'停止运行':'发送消息';stop.setAttribute('aria-label',stop.title);
+  $('#runState').textContent=idle?'运行中':'已停止';$('#packState').textContent=idle?'进行中':'已停止';
+};
+$('#switchEnv').onclick=()=>sheet($('#switchEnv'),'切换环境','T3 Connect · 可用工作站',['开发工作站','测试工作站'].map(name=>[name,()=>$('#environment').textContent=name]));
+$('#diagnosis').onclick=()=>sheet($('#diagnosis'),'连接诊断','示例连接正常。往返延迟 32 ms，重连 0 次，数据校验已通过。');
+$('#log').onclick=()=>sheet($('#log'),'诊断日志','10:21 工作站已连接。10:22 推送令牌已注册。10:24 会话同步完成。');
+</script>
+</body>
+</html>

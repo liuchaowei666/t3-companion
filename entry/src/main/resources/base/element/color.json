@@ -1,0 +1,116 @@
+{
+  "color": [
+    {
+      "name": "page",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "surface",
+      "value": "#F6F6F7"
+    },
+    {
+      "name": "user",
+      "value": "#F1F1F3"
+    },
+    {
+      "name": "accent",
+      "value": "#111113"
+    },
+    {
+      "name": "on_accent",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "primary_text",
+      "value": "#111113"
+    },
+    {
+      "name": "secondary_text",
+      "value": "#52525B"
+    },
+    {
+      "name": "muted_text",
+      "value": "#6B6B73"
+    },
+    {
+      "name": "code_text",
+      "value": "#E7E7EB"
+    },
+    {
+      "name": "code_surface",
+      "value": "#141416"
+    },
+    {
+      "name": "code_header",
+      "value": "#1C1C1F"
+    },
+    {
+      "name": "pending",
+      "value": "#B46800"
+    },
+    {
+      "name": "outline",
+      "value": "#85858E"
+    },
+    {
+      "name": "running",
+      "value": "#00956A"
+    },
+    {
+      "name": "error_dot",
+      "value": "#E11D48"
+    },
+    {
+      "name": "hairline",
+      "value": "#E8E8EB"
+    },
+    {
+      "name": "glass",
+      "value": "#B3FFFFFF"
+    },
+    {
+      "name": "warning_surface",
+      "value": "#F6F6F7"
+    },
+    {
+      "name": "warning_text",
+      "value": "#111113"
+    },
+    {
+      "name": "danger",
+      "value": "#111113"
+    },
+    {
+      "name": "on_danger",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "error_surface",
+      "value": "#F6F6F7"
+    },
+    {
+      "name": "error_text",
+      "value": "#111113"
+    },
+    {
+      "name": "assistant",
+      "value": "#52525B"
+    },
+    {
+      "name": "control",
+      "value": "#F6F6F7"
+    },
+    {
+      "name": "delegated",
+      "value": "#52525B"
+    },
+    {
+      "name": "delegated_surface",
+      "value": "#F6F6F7"
+    },
+    {
+      "name": "clear_page",
+      "value": "#00FFFFFF"
+    }
+  ]
+}

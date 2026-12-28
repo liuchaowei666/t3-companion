@@ -1,0 +1,116 @@
+{
+  "color": [
+    {
+      "name": "page",
+      "value": "#0C0C0E"
+    },
+    {
+      "name": "surface",
+      "value": "#161619"
+    },
+    {
+      "name": "user",
+      "value": "#1D1D21"
+    },
+    {
+      "name": "accent",
+      "value": "#F4F4F5"
+    },
+    {
+      "name": "on_accent",
+      "value": "#0C0C0E"
+    },
+    {
+      "name": "primary_text",
+      "value": "#F4F4F5"
+    },
+    {
+      "name": "secondary_text",
+      "value": "#A1A1AA"
+    },
+    {
+      "name": "muted_text",
+      "value": "#8A8A93"
+    },
+    {
+      "name": "code_text",
+      "value": "#E7E7EB"
+    },
+    {
+      "name": "code_surface",
+      "value": "#131316"
+    },
+    {
+      "name": "code_header",
+      "value": "#1B1B1F"
+    },
+    {
+      "name": "pending",
+      "value": "#F59E0B"
+    },
+    {
+      "name": "outline",
+      "value": "#63636D"
+    },
+    {
+      "name": "running",
+      "value": "#34D399"
+    },
+    {
+      "name": "error_dot",
+      "value": "#FB7185"
+    },
+    {
+      "name": "hairline",
+      "value": "#232327"
+    },
+    {
+      "name": "glass",
+      "value": "#B30C0C0E"
+    },
+    {
+      "name": "warning_surface",
+      "value": "#161619"
+    },
+    {
+      "name": "warning_text",
+      "value": "#F4F4F5"
+    },
+    {
+      "name": "danger",
+      "value": "#F4F4F5"
+    },
+    {
+      "name": "on_danger",
+      "value": "#0C0C0E"
+    },
+    {
+      "name": "error_surface",
+      "value": "#161619"
+    },
+    {
+      "name": "error_text",
+      "value": "#F4F4F5"
+    },
+    {
+      "name": "assistant",
+      "value": "#A1A1AA"
+    },
+    {
+      "name": "control",
+      "value": "#161619"
+    },
+    {
+      "name": "delegated",
+      "value": "#A1A1AA"
+    },
+    {
+      "name": "delegated_surface",
+      "value": "#161619"
+    },
+    {
+      "name": "clear_page",
+      "value": "#000C0C0E"
+    }
+  ]
+}
