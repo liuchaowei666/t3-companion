@@ -166,15 +166,24 @@ export async function connectRequest(method: string, target: string, headers: Re
   const req = http.createHttp()
   const release = scope.track(() => req.destroy())
   try {
+    const cleanHeaders: Record<string, string> = {}
+    for (const key of Object.keys(headers)) {
+      const value = headers[key]
+      if (typeof value === 'string' && value.length > 0) {
+        cleanHeaders[key] = value
+      }
+    }
     const options: http.HttpRequestOptions = {
       method: method === 'POST' ? http.RequestMethod.POST : http.RequestMethod.GET,
-      header: headers,
-      extraData: body,
+      header: cleanHeaders,
       usingCache: false,
       connectTimeout: 15000,
       readTimeout: 25000,
       maxLimit: limit,
       expectDataType: http.HttpDataType.STRING
+    }
+    if (typeof body === 'string' && body.length > 0) {
+      options.extraData = body
     }
     if (deviceInfo.sdkApiVersion >= 23) {
       options.maxRedirects = 0
