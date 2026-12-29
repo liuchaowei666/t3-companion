@@ -381,7 +381,9 @@ export class ClerkFrontendClient {
     const res = await connectRequest('POST', url, this.headers(state.clientToken), body, undefined, scope)
     this.capture(url, res)
     if (res.status < 200 || res.status >= 300) {
-      throw new Error(clerkError(res.raw, '验证码错误或已过期，请重新输入或重新发送', res.status))
+      const code = clerkErrorCode(res.raw)
+      const detail = code && /^[a-z0-9_]{1,48}$/.test(code) ? '（' + code + '）' : (res.status ? '（HTTP ' + res.status + '）' : '')
+      throw new Error(clerkError(res.raw, '验证码错误或已过期' + detail + '，请重新输入或重新发送', res.status))
     }
     return this.stateFrom(state.email, res.raw, state)
   }
@@ -463,7 +465,9 @@ export class ClerkFrontendClient {
     const res = await connectRequest('POST', url, this.headers(clientToken), '', undefined, scope)
     this.capture(url, res)
     if (res.status < 200 || res.status >= 300) {
-      throw new Error(clerkError(res.raw, '无法换取 Relay 访问令牌，请确认 Clerk JWT 模板 ' + this.template + ' 已启用',
+      const code = clerkErrorCode(res.raw)
+      const detail = code && /^[a-z0-9_]{1,48}$/.test(code) ? '（' + code + '）' : (res.status ? '（HTTP ' + res.status + '）' : '')
+      throw new Error(clerkError(res.raw, '无法换取 Relay 访问令牌' + detail + '，请确认 Clerk JWT 模板 ' + this.template + ' 已启用',
         res.status))
     }
     const parsed = parseResponse(res.raw) as ClerkResponseEnvelope

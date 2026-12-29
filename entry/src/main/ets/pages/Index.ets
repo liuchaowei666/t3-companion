@@ -273,7 +273,7 @@ struct Index {
     }
     if (!this.relayAddress && !this.issuer && !this.clientId && !this.reading && !this.waiting) {
       this.saved = saved
-      this.relayAddress = settings?.relay ?? saved?.origin ?? ''
+      this.relayAddress = settings?.relay ?? saved?.origin ?? 'https://relay.t3.codes'
       this.issuer = settings?.issuer ?? ''
       this.clientId = settings?.clientId ?? ''
     }
@@ -1029,6 +1029,7 @@ struct Index {
         this.clerkCode = ''
         this.clerkPassword = ''
         this.error = e instanceof Error ? e.message : '登录失败，请稍后重试'
+        this.toast(this.error)
       }
     } finally {
       if (version === this.epoch) {
@@ -1127,7 +1128,11 @@ struct Index {
       }
     } catch (e) {
       if (version === this.epoch) {
+        const savedEmail = this.clerkEmail
+        const savedRelay = this.relayAddress
         this.resetConnect()
+        this.clerkEmail = savedEmail
+        this.relayAddress = savedRelay
         if ((pending || token) && e instanceof RelayError && e.status === 401) {
           this.error = token
             ? 'Relay 未接受此 Clerk 授权，请确认 Clerk 已启用 t3-relay JWT 模板'
@@ -1135,6 +1140,7 @@ struct Index {
         } else {
           this.error = e instanceof Error ? e.message : '验证失败，请检查 Clerk 和 Relay 配置'
         }
+        this.toast(this.error)
       }
     } finally {
       if (version === this.epoch) {
