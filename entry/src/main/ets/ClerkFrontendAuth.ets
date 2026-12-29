@@ -11,6 +11,7 @@ export interface ClerkSignInState {
   signInId: string
   status: string
   email: string
+  emailAddressId?: string
   clientToken?: string
   supportsEmailCode: boolean
   supportsPassword: boolean
@@ -129,6 +130,9 @@ function parseSignInState(email: string, raw: string, clientToken?: string,
   const supportsEmailCode = hasFactors
     ? factors.some((f: ClerkFactor) => f.strategy === 'email_code')
     : (previous?.supportsEmailCode ?? false)
+  const emailCodeFactor = factors.find((f: ClerkFactor) => f.strategy === 'email_code' &&
+    typeof f.email_address_id === 'string' && f.email_address_id.length > 0)
+  const emailAddressId = emailCodeFactor?.email_address_id ?? previous?.emailAddressId
   const supportsPassword = hasFactors
     ? factors.some((f: ClerkFactor) => f.strategy === 'password')
     : (previous?.supportsPassword ?? false)
@@ -157,6 +161,7 @@ function parseSignInState(email: string, raw: string, clientToken?: string,
     signInId: id,
     status: status,
     email: email,
+    emailAddressId: emailAddressId,
     clientToken: token,
     supportsEmailCode: supportsEmailCode,
     supportsPassword: supportsPassword,
@@ -347,11 +352,17 @@ export class ClerkFrontendClient {
       throw new Error('登录状态无效，请重新开始')
     }
     const url = this.baseUrl + '/v1/client/sign_ins/' + encodeURIComponent(state.signInId) + '/prepare_first_factor'
-    const body = formEncode([['strategy', 'email_code']])
+    const params: Array<[string, string]> = [['strategy', 'email_code']]
+    if (state.emailAddressId) {
+      params.push(['email_address_id', state.emailAddressId])
+    }
+    const body = formEncode(params)
     const res = await connectRequest('POST', url, this.headers(state.clientToken), body, undefined, scope)
     this.capture(url, res)
     if (res.status < 200 || res.status >= 300) {
-      throw new Error(clerkError(res.raw, '发送验证码失败，请稍后重试', res.status))
+      const code = clerkErrorCode(res.raw)
+      const detail = code && /^[a-z0-9_]{1,48}$/.test(code) ? '（' + code + '）' : (res.status ? '（HTTP ' + res.status + '）' : '')
+      throw new Error(clerkError(res.raw, '发送验证码失败' + detail + '，请稍后重试', res.status))
     }
     return this.stateFrom(state.email, res.raw, state)
   }
