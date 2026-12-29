@@ -196,7 +196,17 @@ export class HuksDpopSigner {
   private async loadKey(): Promise<DpopPublicJwk> {
     try {
       const options = keyOptions(true)
-      const exists = await huks.isKeyItemExist(this.alias, { properties: [] })
+      let exists = false
+      try {
+        exists = await huks.isKeyItemExist(this.alias, { properties: [] })
+      } catch (checkErr) {
+        const checkCode = (checkErr as Record<string, Object>)?.['code']
+        if (checkCode === 12000011) {
+          exists = false
+        } else {
+          throw checkErr as Error
+        }
+      }
       if (!exists) {
         await huks.generateKeyItem(this.alias, options)
       }
@@ -206,8 +216,10 @@ export class HuksDpopSigner {
       }
       this.cachedJwk = parseSpkiP256Point(exported.outData)
       return this.cachedJwk
-    } catch {
-      throw new Error('HUKS 初始化 DPoP 密钥失败')
+    } catch (e) {
+      const code = (e as Record<string, Object>)?.['code']
+      const suffix = typeof code === 'number' && Number.isFinite(code) ? '（错误码 ' + code + '）' : ''
+      throw new Error('HUKS 初始化 DPoP 密钥失败' + suffix)
     }
   }
 
@@ -287,8 +299,10 @@ export class HuksDpopSigner {
         throw new Error('HUKS 未返回签名数据')
       }
       return derToRawEs256(finishRes.outData)
-    } catch {
-      throw new Error('HUKS DPoP 签名失败')
+    } catch (e) {
+      const code = (e as Record<string, Object>)?.['code']
+      const suffix = typeof code === 'number' && Number.isFinite(code) ? '（错误码 ' + code + '）' : ''
+      throw new Error('HUKS DPoP 签名失败' + suffix)
     }
   }
 }
