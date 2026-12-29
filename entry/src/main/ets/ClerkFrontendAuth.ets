@@ -332,12 +332,16 @@ export class ClerkFrontendClient {
     return state
   }
 
+  private nativeUrl(path: string): string {
+    return this.baseUrl + path + (path.indexOf('?') >= 0 ? '&_is_native=1' : '?_is_native=1')
+  }
+
   async startSignIn(email: string, scope?: RequestScope): Promise<ClerkSignInState> {
     const trimmed = email.trim()
     if (!trimmed || !trimmed.includes('@')) {
       throw new Error('请输入有效的邮箱地址')
     }
-    const url = this.baseUrl + '/v1/client/sign_ins'
+    const url = this.nativeUrl('/v1/client/sign_ins')
     const body = formEncode([['identifier', trimmed]])
     const res = await connectRequest('POST', url, this.headers(), body, undefined, scope)
     this.capture(url, res)
@@ -351,7 +355,7 @@ export class ClerkFrontendClient {
     if (!state.signInId) {
       throw new Error('登录状态无效，请重新开始')
     }
-    const url = this.baseUrl + '/v1/client/sign_ins/' + encodeURIComponent(state.signInId) + '/prepare_first_factor'
+    const url = this.nativeUrl('/v1/client/sign_ins/' + encodeURIComponent(state.signInId) + '/prepare_first_factor')
     const params: Array<[string, string]> = [['strategy', 'email_code']]
     if (state.emailAddressId) {
       params.push(['email_address_id', state.emailAddressId])
@@ -372,7 +376,7 @@ export class ClerkFrontendClient {
     if (!/^[0-9]{4,10}$/.test(trimmed)) {
       throw new Error('请输入正确的邮箱验证码')
     }
-    const url = this.baseUrl + '/v1/client/sign_ins/' + encodeURIComponent(state.signInId) + '/attempt_first_factor'
+    const url = this.nativeUrl('/v1/client/sign_ins/' + encodeURIComponent(state.signInId) + '/attempt_first_factor')
     const body = formEncode([['strategy', 'email_code'], ['code', trimmed]])
     const res = await connectRequest('POST', url, this.headers(state.clientToken), body, undefined, scope)
     this.capture(url, res)
@@ -386,7 +390,7 @@ export class ClerkFrontendClient {
     if (!password) {
       throw new Error('请输入密码')
     }
-    const url = this.baseUrl + '/v1/client/sign_ins/' + encodeURIComponent(state.signInId) + '/attempt_first_factor'
+    const url = this.nativeUrl('/v1/client/sign_ins/' + encodeURIComponent(state.signInId) + '/attempt_first_factor')
     const body = formEncode([['strategy', 'password'], ['password', password]])
     const res = await connectRequest('POST', url, this.headers(state.clientToken), body, undefined, scope)
     this.capture(url, res)
@@ -408,8 +412,8 @@ export class ClerkFrontendClient {
     if (supported.length > 0 && supported.indexOf(strategy) < 0) {
       throw new Error('该账号不支持所选两步验证方式，请改用其他方式或浏览器登录')
     }
-    const url = this.baseUrl + '/v1/client/sign_ins/' + encodeURIComponent(state.signInId) +
-      '/prepare_second_factor'
+    const url = this.nativeUrl('/v1/client/sign_ins/' + encodeURIComponent(state.signInId) +
+      '/prepare_second_factor')
     const body = formEncode([['strategy', strategy]])
     const res = await connectRequest('POST', url, this.headers(state.clientToken), body, undefined, scope)
     this.capture(url, res)
@@ -439,8 +443,8 @@ export class ClerkFrontendClient {
     } else if (!/^[0-9]{4,10}$/.test(trimmed)) {
       throw new Error('请输入正确的两步验证码')
     }
-    const url = this.baseUrl + '/v1/client/sign_ins/' + encodeURIComponent(state.signInId) +
-      '/attempt_second_factor'
+    const url = this.nativeUrl('/v1/client/sign_ins/' + encodeURIComponent(state.signInId) +
+      '/attempt_second_factor')
     const body = formEncode([['strategy', strategy], ['code', trimmed]])
     const res = await connectRequest('POST', url, this.headers(state.clientToken), body, undefined, scope)
     this.capture(url, res)
@@ -454,8 +458,8 @@ export class ClerkFrontendClient {
     if (!sessionId.trim()) {
       throw new Error('缺少有效的 Clerk 会话')
     }
-    const url = this.baseUrl + '/v1/client/sessions/' + encodeURIComponent(sessionId.trim()) +
-      '/tokens/' + encodeURIComponent(this.template)
+    const url = this.nativeUrl('/v1/client/sessions/' + encodeURIComponent(sessionId.trim()) +
+      '/tokens/' + encodeURIComponent(this.template))
     const res = await connectRequest('POST', url, this.headers(clientToken), '', undefined, scope)
     this.capture(url, res)
     if (res.status < 200 || res.status >= 300) {
