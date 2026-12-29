@@ -15,7 +15,7 @@ function decode(bytes: Uint8Array): string {
 
 /**
  * Encrypted secret storage backed by HarmonyOS Asset Store Kit.
- * Intended for T3 Connect refresh/access tokens only.
+ * Used for the direct host session token.
  */
 export async function saveSecret(alias: string, value: string): Promise<void> {
   const attr: asset.AssetMap = new Map()

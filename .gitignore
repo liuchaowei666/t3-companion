@@ -1,5 +1,7 @@
 build/
 .hvigor/
+.idea/
+.deveco/
 oh_modules/
 local.properties
 *.p12

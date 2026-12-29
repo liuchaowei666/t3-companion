@@ -387,6 +387,19 @@ function displayMessages(messages: Message[]): Message[] {
       rows.push(message)
     }
   }
+  rows.sort((a: Message, b: Message): number => {
+    const ta = Date.parse(a.createdAt)
+    const tb = Date.parse(b.createdAt)
+    const aValid = Number.isFinite(ta)
+    const bValid = Number.isFinite(tb)
+    if (aValid && bValid && ta !== tb) {
+      return ta - tb
+    }
+    if (aValid !== bValid) {
+      return aValid ? -1 : 1
+    }
+    return a.id.localeCompare(b.id)
+  })
   return rows
 }
 
@@ -606,6 +619,15 @@ function statusLabel(status: string): string {
   }
 }
 
+export class DirectHttpError extends Error {
+  status: number
+
+  constructor(status: number) {
+    super('主机返回 HTTP ' + status)
+    this.status = status
+  }
+}
+
 export class Client {
   private origin: string
   private token: string = ''
@@ -676,7 +698,7 @@ export class Client {
       'x-t3-orchestration-protocol': '2'
     }, undefined, 32 * 1024 * 1024, scope)
     if (result.status !== 200) {
-      throw new Error('主机返回 HTTP ' + result.status)
+      throw new DirectHttpError(result.status)
     }
     return result.raw
   }

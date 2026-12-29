@@ -7,7 +7,7 @@ import { EnvironmentSession } from '../EnvironmentSession'
 import { notificationManager } from '@kit.NotificationKit'
 import { pushService } from '@kit.PushKit'
 import { common } from '@kit.AbilityKit'
-import { Activity, Answer, emptyActivity, ModelSelection, modelChoices, ThreadSetting } from '../T3'
+import { DirectHttpError, Activity, Answer, emptyActivity, ModelSelection, modelChoices, ThreadSetting } from '../T3'
 import { buildWidgetSnapshot } from '../WidgetSnapshot'
 import { publishWidgets } from '../WidgetStore'
 import { publishLiveView } from '../LiveViewBridge'
@@ -22,6 +22,7 @@ import { SettingsView } from '../components/SettingsView'
 import { BG, SURFACE_WARN, TEXT_WARN } from '../components/Theme'
 import { ConnectAuth } from '../ConnectAuth'
 import { RelayClient, RelayConnectResponse, RelayEnvironmentRecord, RelayError } from '../Relay'
+import { clearDirectSession, loadDirectSession, saveDirectSession } from '../Storage'
 import { HostProfile, hostProfiles, loadHostProfiles, saveHostProfiles, environmentSnapshot, EnvironmentSummary, SavedEnvironments,
   ChatDensity, InboxSort, UiPreferences, loadUiPreferences, saveUiPreferences, loadDrafts, saveDraft,
   loadConnectSettings, saveConnectSettings, savePublicRelay, loadEnvironments, saveEnvironments } from '../Storage'
@@ -66,6 +67,9 @@ struct Index {
   private relay?: RelayClient
   @State address: string = ''
   @State hosts: HostProfile[] = []
+  @State restoringDirect: boolean = false
+  @State retryOrigin: string = ''
+  private directEdits: number = 0
   private localReady: Promise<void> = Promise.resolve()
   private hostWrite: Promise<boolean> = Promise.resolve(true)
   @State keyText: string = ''
@@ -180,7 +184,7 @@ struct Index {
     this.chatDensity = ui.chatDensity
     this.inboxSort = ui.inboxSort
     this.hosts = hosts
-    if (!this.address && !this.keyText && hosts.length) {
+    if (this.directEdits === 0 && !this.address && !this.keyText && hosts.length) {
       this.address = hosts[0].origin
     }
   }
@@ -226,7 +230,15 @@ struct Index {
     }
   }
 
+  private cancelDirectRestore(): void {
+    this.directEdits++
+    if (this.restoringDirect) {
+      this.cancelWork()
+    }
+  }
+
   private selectHost(origin: string): void {
+    this.cancelDirectRestore()
     if (this.address !== origin) {
       this.keyText = ''
       this.address = origin
@@ -249,6 +261,7 @@ struct Index {
     if (!context) {
       return
     }
+    const epoch = this.epoch
     this.restoring = true
     const version = ++this.restoreVersion
     this.localReady = this.restoreLocal(context, version)
@@ -264,6 +277,29 @@ struct Index {
       this.issuer = settings?.issuer ?? ''
       this.clientId = settings?.clientId ?? ''
     }
+    if (epoch === this.epoch && this.directEdits === 0 && !this.keyText && !this.connectMode && !this.reading) {
+      await this.restoreDirect(context)
+    }
+  }
+
+  private async restoreDirect(context: common.Context, retry: boolean = false): Promise<void> {
+    const version = this.epoch
+    const edits = this.directEdits
+    const saved = await loadDirectSession(context)
+    if (version !== this.epoch || this.isConnected || this.reading || this.connectMode || this.keyText ||
+      edits !== this.directEdits) {
+      return
+    }
+    if (!saved || (retry && saved.origin !== this.address)) {
+      if (retry) {
+        this.error = '无法读取上次连接，请重新输入令牌'
+      }
+      return
+    }
+    this.address = saved.origin
+    this.retryOrigin = saved.origin
+    this.restoringDirect = true
+    await this.connect('', saved.token)
   }
 
   aboutToAppear(): void {
@@ -338,6 +374,7 @@ struct Index {
   }
 
   private cancelWork(): void {
+    this.restoringDirect = false
     this.epoch++
     this.shellVersion++
     this.loadingShell = false
@@ -1186,19 +1223,23 @@ struct Index {
     this.connectMode = true
   }
 
-  private async connect(environmentId: string = ''): Promise<void> {
+  private async connect(environmentId: string = '', restoredToken: string = ''): Promise<void> {
+    if (!restoredToken) {
+      this.cancelDirectRestore()
+    }
     if (this.reading) {
       return
     }
     this.error = ''
     this.reading = true
     const version = ++this.epoch
+    const directToken = restoredToken || this.keyText.trim()
     try {
       if (!environmentId) {
         this.address = directHostOrigin(this.address)
       }
       const client = environmentId ? await this.environmentClient(environmentId, version) :
-        new Client(this.address, this.keyText)
+        new Client(this.address, directToken)
       if (version !== this.epoch) {
         return
       }
@@ -1228,6 +1269,14 @@ struct Index {
         this.resetConnect()
       } else {
         this.address = client.getOrigin()
+        this.retryOrigin = ''
+        if (context && !restoredToken && directToken) {
+          saveDirectSession(context, this.address, directToken).then((ok: boolean) => {
+            if (!ok && version === this.epoch) {
+              this.toast('无法保存直连凭据，下次请重新连接')
+            }
+          })
+        }
         const recent: HostProfile = { label: '', origin: this.address, lastUsedAt: Date.now() }
         this.updateHosts([recent, ...this.hosts])
       }
@@ -1236,19 +1285,34 @@ struct Index {
       }
     } catch (e) {
       if (version === this.epoch) {
+        if (restoredToken && e instanceof DirectHttpError && (e.status === 401 || e.status === 403)) {
+          this.retryOrigin = ''
+          this.error = '上次连接已失效，请重新连接'
+          await this.clearCredentials()
+          return
+        }
         this.error = '连接失败 · ' + ((e as Error).message || '检查网络与令牌')
       }
     } finally {
       if (version === this.epoch) {
         this.connecting = undefined
+        this.restoringDirect = false
         this.reading = false
         this.openPendingThreadIfReady()
       }
     }
   }
 
+  private async clearCredentials(): Promise<void> {
+    if (!await clearDirectSession(this.hostContext()) && this.visible) {
+      this.toast('未能完全清除直连凭据')
+    }
+  }
+
   private disconnect(explicit: boolean = true): void {
     if (explicit) {
+      this.retryOrigin = ''
+      this.clearCredentials()
       const context = this.hostContext()
       if (context && this.draftScope) {
         saveDraft(context, this.draftScope, '', '').then((saved: boolean) => {
@@ -1950,6 +2014,14 @@ struct Index {
             clerkSecondFactorPrepared: $clerkSecondFactorPrepared,
             address: this.address, offline: this.offline, reading: this.reading, waiting: this.waiting,
             connectReady: this.connectReady, saved: this.saved, hosts: this.hosts,
+            restoringDirect: this.restoringDirect, retryOrigin: this.retryOrigin,
+            cancelRestore: () => this.cancelDirectRestore(),
+            retryDirect: () => {
+              const context = this.hostContext()
+              if (context) {
+                this.restoreDirect(context, true)
+              }
+            },
             resetConnect: () => this.resetConnect(),
             clearClerk: () => this.clearClerkFlow(),
             switchClerkMode: (usePassword: boolean) => { this.switchClerkMode(usePassword) },

@@ -1,6 +1,6 @@
 # T3 Companion · 鸿蒙原生 ArkUI
 
-应用包名 `com.lcw.t3companion`，版本 `0.1.0`。目标设备为华为 Mate 70 Pro（PLR-AL50，HarmonyOS 7.0.0.130）。使用 HarmonyOS SDK `26.0.1`，最低兼容版本 `5.0.3(15)`。应用使用原生 ArkUI，无 ArkWeb 依赖。
+应用包名 `com.lcw.t3companion`，版本见 [app.json5](AppScope/app.json5)。目标设备为华为 Mate 70 Pro（PLR-AL50，HarmonyOS 7.0.0.130）。使用 HarmonyOS SDK `26.0.1`，最低兼容版本 `5.0.3(15)`。应用使用原生 ArkUI，无 ArkWeb 依赖。
 
 [架构说明](docs/ARCHITECTURE.md) 涵盖 ArkUI 组件与状态、凭据边界、通知跳转和上游协议基线。
 
@@ -14,7 +14,7 @@
 
 登录页提供「主机直连」和「T3 Connect」两个模式。选择「主机直连」，输入可从手机访问的 T3 主机 HTTPS 地址和会话令牌。系统需信任主机的 TLS 证书。
 
-- 成功直连后，[本机偏好设置](entry/src/main/ets/Storage.ets) 按最近使用时间保留最多 8 台主机。每条记录仅包含规范化的 HTTPS 源地址、由主机名和端口生成的标签、上次连接时间。旧版 `host_origin` 可自动回填，增删时同步更新。会话令牌只驻留内存。
+- 成功直连后，[本机偏好设置](entry/src/main/ets/Storage.ets) 按最近使用时间保留最多 8 台主机。每条记录仅包含规范化的 HTTPS 源地址、由主机名和端口生成的标签、上次连接时间。旧版 `host_origin` 可自动回填，增删时同步更新。仅保存上次直连的源地址用于自动重连，令牌由系统安全存储加密保存。
 - 横向滑动「最近主机」可查看其他主机。点标签填入地址，切换地址时清空已填令牌。点「×」移除记录。选择主机不会自动登录。
 - [网络监听](entry/src/main/ets/NetworkMonitor.ets) 使用 NetworkKit 的 [NetConnection.register](https://github.com/openharmony/docs/blob/master/en/application-dev/reference/apis-network-kit/js-apis-net-connection.md#register) 和 `ohos.permission.GET_NETWORK_INFO`。默认网络不可用时显示「离线」，暂停订阅和轮询。网络恢复 300 毫秒后，仍在前台的当前会话会从上次快照序号重新订阅并刷新。离开页面后注销监听。网络可用仅表示设备有默认网络，主机仍可能不可达。
 - 点收件箱搜索框旁的「最近更新」可切换为「待处理优先」。快照更新时，需要审批或回答问题（`user_input`）的会话会自动移到前面。各组均按更新时间从新到旧排列，时间相同时保留主机返回的顺序，无效时间排在组尾。切换排序会保留搜索词和筛选条件。
@@ -49,7 +49,7 @@ Connect 的每次 HTTP 读取都使用独立证明。订阅、重连和发送命
 - [Dpop.ets](entry/src/main/ets/Dpop.ets) 使用 HUKS 和 CryptoArchitectureKit 生成 ES256 DPoP 证明。签名私钥不导出。通过 `canIUse` 检查 HUKS Core 和 MessageDigest 能力，缺失时停止操作。SDK 26.0.1 的能力检查器将版本后缀一并比较，因此仅在运行时检查覆盖的语句上使用 `@SuppressWarnings syscap`。
 - [ConnectAuth.ets](entry/src/main/ets/ConnectAuth.ets) 在内存中按 Relay 地址、Clerk 会话、密钥指纹和权限范围缓存令牌。提前 5 秒失效，合并并发交换，重置后丢弃仍在进行的交换结果。
 - [Relay.ets](entry/src/main/ets/Relay.ets) 使用表单编码请求 `POST /v1/client/dpop-token`，使用 Clerk Bearer 请求 `GET /v1/environments`，使用 DPoP 和密钥指纹请求 `POST /v1/environments/:id/connect`。通过 `connectWithSession` 获取托管端点和短期凭据，遇到 `invalid_bearer` 时重新交换并重试一次。退出时调用 `resetTokenCache()`。
-- [SecureStore.ets](entry/src/main/ets/SecureStore.ets) 提供仅在设备解锁后可访问的 Asset Store 加密存储，区分记录不存在和存储失败。直连令牌不会写入此存储。
+- [SecureStore.ets](entry/src/main/ets/SecureStore.ets) 提供仅在设备解锁后可访问的 Asset Store 加密存储，区分记录不存在和存储失败。冷启动时使用加密保存的直连令牌重连。断开连接或重连收到 HTTP 401/403 时清除凭据，网络故障时保留以供重试。
 
 ## 桌面服务卡片与实况窗
 
@@ -175,6 +175,17 @@ hvigorw assembleHap --no-daemon
 ```
 
 本地测试使用 Node.js 26，直接加载 ArkTS 模块，以模拟网络、临时 P-256 密钥和模拟系统服务验证逻辑。默认输出为 `entry/build/default/outputs/default/entry-default-unsigned.hap`。使用本地调试签名和 SDK 的 `hap-sign-tool.jar` 签名后，通过 HDC 安装到已授权设备。调试签名材料不随项目分发。
+
+### 在外使用 AppTest 更新
+
+适用于华为中国大陆分发范围内、已开通 [AppTest 邀请测试](https://developer.huawei.com/consumer/cn/doc/App/agc-help-apptest-invite-test-guide-0000002258174270/) 的应用。未开通时可先查看开发者中心是否提供 AppGallery 邀请测试。分发仅限本人，不需要公开上架或开放无线调试端口。
+
+1. 电脑运行 `python scripts/build_apptest.py`。脚本校验输出目录 `build/outputs/default` 下的 Release APP 和内层 HAP 的包名、版本、手机支持及调试标志。产物供 IDE 上传时签名，不能在手机上直接打开安装。上传前不要执行 clean。
+2. 在 DevEco Studio 26.0.0 或以上打开工程，使用 [Build → Upload Product](https://developer.huawei.com/consumer/cn/doc/HarmonyOS-Guides/ide-publish-app/)，登录拥有该应用权限的华为开发者账号。核对团队和包名，选本次构建、Distribute App、Testing Only 和云管理证书。脚本不会上传文件，也不读取调试私钥。
+3. 在开发者中心进入「分发 → 应用测试 → 测试用户」，创建[内部测试用户群组](https://developer.huawei.com/consumer/cn/doc/App/agc-help-apptest-create-internalgroup-0000002486254204/)，只加自己有应用权限的华为账号。创建邀请测试，选择上传的软件包和这个组，发布测试版本。
+4. 测试生效后在手机用对应账号按邀请加入 AppTest，之后可在 AppTest 更新或开启自动更新。首次从 HDC 调试版切换可能遇到签名不一致。先确认能重新登录并另存重要草稿，切勿直接卸载。卸载可能清除本机凭据和草稿。
+
+上一个版本已上传后，下一次用 `python scripts/build_apptest.py --next` 同时递增补丁号和 versionCode，再重复上传及分发步骤。同版本重试时不加 `--next`。脚本只按本地版本递增，上传前和开发者中心核对。若构建失败会回滚本次版本变更。
 
 ### 一键构建、签名与安装
 

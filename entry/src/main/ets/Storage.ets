@@ -6,12 +6,87 @@ import type { common } from '@kit.AbilityKit'
 import { normalizeHtu } from './Dpop'
 import { secureOrigin } from './ConnectHttp'
 
+import { loadSecret, removeSecret, saveSecret } from './SecureStore'
+
 const STORE_NAME: string = 't3_prefs'
 const KEY_HOST: string = 'host_origin'
 const KEY_HOSTS: string = 'host_profiles'
 const KEY_DRAFTS: string = 'thread_drafts'
 export const DRAFT_LIMIT: number = 4096
 const MAX_DRAFTS: number = 24
+
+const DIRECT_ALIAS: string = 't3_direct_token'
+const DIRECT_ORIGIN: string = 'saved_direct_origin'
+
+export interface DirectSession {
+  origin: string
+  token: string
+}
+
+// Serialize the pair across page lifetimes, including disconnect during a save.
+let directWrite: Promise<boolean> = Promise.resolve(true)
+
+export function saveDirectSession(context: common.Context, origin: string, token: string): Promise<boolean> {
+  directWrite = directWrite.then(async (): Promise<boolean> => {
+    try {
+      const safe = secureOrigin(origin)
+      const pref = await preferences.getPreferences(context, STORE_NAME)
+      // Invalidate the old destination before replacing its credential.
+      await pref.put(DIRECT_ORIGIN, '')
+      await pref.flush()
+      await saveSecret(DIRECT_ALIAS, token)
+      await pref.put(DIRECT_ORIGIN, safe)
+      await pref.flush()
+      return true
+    } catch {
+      return false
+    }
+  })
+  return directWrite
+}
+
+export function clearDirectSession(context?: common.Context): Promise<boolean> {
+  directWrite = directWrite.then(async (): Promise<boolean> => {
+    let cleared = false
+    try {
+      if (context) {
+        const pref = await preferences.getPreferences(context, STORE_NAME)
+        await pref.put(DIRECT_ORIGIN, '')
+        await pref.flush()
+        cleared = true
+      }
+    } catch {
+      // Still remove the asset if preferences are unavailable.
+    }
+    try {
+      await removeSecret(DIRECT_ALIAS)
+      return cleared
+    } catch {
+      return false
+    }
+  })
+  return directWrite
+}
+
+export async function loadDirectSession(context: common.Context): Promise<DirectSession | undefined> {
+  const pending = directWrite
+  await pending
+  try {
+    const pref = await preferences.getPreferences(context, STORE_NAME)
+    const value = await pref.get(DIRECT_ORIGIN, '')
+    if (!value || typeof value !== 'string') {
+      return undefined
+    }
+    const origin = secureOrigin(value)
+    const token = await loadSecret(DIRECT_ALIAS)
+    if (token && pending === directWrite) {
+      return { origin: origin, token: token }
+    }
+  } catch {
+    // Locked or unavailable storage must not invalidate a session.
+  }
+  return undefined
+}
 
 interface DraftEntry {
   scope: string

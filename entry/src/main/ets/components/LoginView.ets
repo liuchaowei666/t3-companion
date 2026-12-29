@@ -50,6 +50,10 @@ export struct LoginView {
   @State showAdvanced: boolean = false
   @Prop address: string = ''
   @Prop offline: boolean = false
+  @Prop restoringDirect: boolean = false
+  @Prop retryOrigin: string = ''
+  @Require cancelRestore: () => void = () => {}
+  @Require retryDirect: () => void = () => {}
   @Prop reading: boolean = false
   @Prop waiting: boolean = false
   @Prop connectReady: boolean = false
@@ -131,9 +135,10 @@ export struct LoginView {
       .backgroundColor(this.connectMode === connect ? BG : Color.Transparent)
       .borderRadius(24)
       .accessibilitySelected(this.connectMode === connect)
-      .enabled(!this.reading)
+      .enabled(!this.reading || this.restoringDirect)
       .onClick(() => {
         if (this.connectMode !== connect) {
+          this.cancelRestore()
           this.resetConnect()
           this.keyText = ''
           this.connectMode = connect
@@ -641,6 +646,7 @@ export struct LoginView {
               .borderRadius(16)
               .enterKeyType(EnterKeyType.Done)
               .onChange((v: string) => {
+                this.cancelRestore()
                 this.keyText = v
                 this.error = ''
               })
@@ -660,7 +666,16 @@ export struct LoginView {
             action: () => this.connect()
           })
 
-          Text('本机保留最近 8 台主机的地址和使用时间，不保存会话令牌。')
+          if (this.restoringDirect) {
+            Button('取消自动连接').width('100%').height(48)
+              .backgroundColor(CONTROL).fontColor(TEXT_MAIN)
+              .onClick(() => this.cancelRestore())
+          } else if (!this.reading && !this.keyText && this.retryOrigin && this.retryOrigin === this.address) {
+            Button('重试上次连接').width('100%').height(48)
+              .backgroundColor(CONTROL).fontColor(TEXT_MAIN)
+              .onClick(() => this.retryDirect())
+          }
+          Text('本机保留最近 8 台主机的地址和使用时间。会话令牌通过系统安全存储加密保存，断开连接后自动清除。')
             .fontColor(TEXT_MUTED)
             .fontSize(12)
             .lineHeight(18)

@@ -246,9 +246,9 @@ export struct MarkdownView {
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)
-    .padding({ left: 12, right: 12, bottom: this.expanded ? 12 : 0 })
+    .padding({ left: 10, right: 10, bottom: this.expanded ? 10 : 0 })
     .backgroundColor(this.delegatedInfo()?.failed ? SURFACE_WARN : DELEGATED_SURFACE)
-    .border({ width: 0.5, color: HAIRLINE, radius: 16 })
+    .border({ width: 0.5, color: HAIRLINE, radius: 11 })
   }
 
   @Builder

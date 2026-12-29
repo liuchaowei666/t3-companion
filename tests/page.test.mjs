@@ -6,19 +6,26 @@ import { load } from './arkts.mjs'
 
 const preferences = {}, connection = {}, pasteboard = {}, notificationManager = {}, pushService = {}
 globalThis.canIUse = capability => capability === 'SystemCapability.Communication.NetManager.Core'
-globalThis.mocks = {preferences,connection,url:{URL:{parseURL:value=>new URL(value)}},util:{Base64Helper:class {},TextEncoder}}
+const asset = {
+  Tag:{ALIAS:1, SECRET:2, ACCESSIBILITY:3, CONFLICT_RESOLUTION:4, RETURN_TYPE:5},
+  Accessibility:{DEVICE_UNLOCKED:1}, ConflictResolution:{OVERWRITE:1}, ReturnType:{ALL:1},
+  remove:async () => {}
+}
+globalThis.mocks = {asset,preferences,connection,url:{URL:{parseURL:value=>new URL(value)}},util:{Base64Helper:class {},TextEncoder:class {
+  encodeInto(value) { return new TextEncoder().encode(value) }
+},TextDecoder:{create:()=>({decodeToString:bytes=>new TextDecoder().decode(bytes)})}}}
 const {NetworkMonitor} = await load('NetworkMonitor')
 const {MessageWindow} = await load('MessageWindow')
 const {findMessageHits, selectMessageHit} = await load('MessageSearch')
 const {connectionDescription, isSyncError, latestAction} = await load('ChatLabels')
 const {messageTime, delegatedSummary, canOpenLink, linkedThreadId, pathPreview, textRuns} = await load('MessageText')
-const {groupThreads,buildAnswers,isRunning,modelChoices,emptyActivity,canAnswer,modelEffort,withEffort} = await load('T3')
+const {DirectHttpError,groupThreads,buildAnswers,isRunning,modelChoices,emptyActivity,canAnswer,modelEffort,withEffort} = await load('T3')
 const {RequestScope, secureOrigin, directHostOrigin} = await load('ConnectHttp')
 const {ConnectAuth} = await load('ConnectAuth')
 const {HuksDpopSigner} = await load('Dpop')
 const {RelayClient, RelayError} = await load('Relay')
 const {ClerkFrontendClient, CLERK_SESSION_EXPIRED, DEFAULT_CLERK_FRONTEND_URL, DEFAULT_CLERK_JWT_TEMPLATE} = await load('ClerkFrontendAuth')
-const {hostProfiles, loadHostProfiles, saveHostProfiles, loadConnectSettings, loadEnvironments, loadDrafts, saveDraft, DRAFT_LIMIT,
+const {saveDirectSession,loadDirectSession,clearDirectSession,hostProfiles, loadHostProfiles, saveHostProfiles, loadConnectSettings, loadEnvironments, loadDrafts, saveDraft, DRAFT_LIMIT,
   environmentSnapshot, saveEnvironments, savePublicRelay, loadUiPreferences, saveUiPreferences} = await load('Storage')
 const {CALLBACK} = await load('ClerkAuth')
 
@@ -41,7 +48,10 @@ const page = file.slice(file.indexOf('struct Index {'), file.indexOf('  @Builder
   .replace('struct Index', 'class Index').replace(/@(State|Watch|StorageLink)(\('[^']+'\))? /g, '') + '}'
 const ScrollSource = {DRAG:0,FLING:1,EDGE_EFFECT:2,SCROLLER:6,SCROLLER_ANIMATION:7}
 class DirectClient {
-  constructor(address) { this.address = address }
+  constructor(address, token) {
+    this.address = address
+    this.usedFixture = token === 'synthetic-test-value'
+  }
   getOrigin() { return new URL(this.address).origin }
   async list() {
     if (this.address === 'https://failed.test') throw new Error('unavailable')
@@ -65,6 +75,7 @@ const Index = controller(page, 'Index', {
   NavPathStack, ChatTimeline, modelChoices, emptyActivity, groupThreads, isRunning, saveDraft, loadDrafts, RequestScope, ConnectAuth, HuksDpopSigner, notificationManager, pushService,
   secureOrigin, directHostOrigin, RelayClient, RelayError, ClerkFrontendClient, CLERK_SESSION_EXPIRED,
   DEFAULT_CLERK_FRONTEND_URL, DEFAULT_CLERK_JWT_TEMPLATE, environmentSnapshot, saveEnvironments, savePublicRelay,
+  DirectHttpError, saveDirectSession, loadDirectSession, clearDirectSession,
   Client:DirectClient, EnvironmentSession:{open:async()=>({})}, NetworkMonitor, pasteboard, hostProfiles,
   loadHostProfiles, saveHostProfiles, loadConnectSettings, loadEnvironments, loadUiPreferences, saveUiPreferences,
   ROUTE_CHAT:'chat', ROUTE_SETTINGS:'settings'
@@ -2010,4 +2021,130 @@ test('unavailable badge API, permission failure and a later retry never interrup
   view.applyShell(shell)
   await view.badgeWrite
   assert.equal(calls,2)
+})
+
+function directFixture() {
+  const origin = 'https://saved.test'
+  const values = memoryPreferences([])
+  const assets = new Map()
+  const alias = query => new TextDecoder().decode(query.get(asset.Tag.ALIAS))
+  asset.remove = async query => { assets.delete(alias(query)) }
+  asset.add = async record => { assets.set(alias(record), record) }
+  asset.query = async query => assets.has(alias(query)) ? [assets.get(alias(query))] : []
+  const page = () => Object.assign(new Index(), {getUIContext:()=>({getHostContext:()=>({})})})
+  const first = page()
+  first.address = origin
+  first.keyText = 'synthetic-test-value'
+  return {first,page,origin,values,assets}
+}
+
+test('direct login saves the asset, restores without filling the field, and disconnect retains history', async () => {
+  const {first,page,origin,values,assets} = directFixture()
+  await first.connect()
+  await first.hostWrite
+  const fresh = page()
+  await fresh.restoreConnect()
+  assert.equal(values.get('saved_direct_origin'),origin)
+  assert.ok(assets.has('t3_direct_token'))
+  assert.equal(JSON.stringify([...values]).includes('synthetic-test-value'),false)
+  assert.equal(fresh.isConnected,true)
+  assert.equal(fresh.api.getOrigin(),origin)
+  assert.equal(fresh.api.usedFixture,true)
+  assert.equal(fresh.keyText,'')
+  await fresh.hostWrite
+  const history = values.get('host_profiles')
+  fresh.disconnect()
+  await tick()
+  assert.equal(assets.size,0)
+  assert.equal(values.get('saved_direct_origin'),'')
+  assert.equal(values.get('host_profiles'),history)
+  const next = page()
+  await next.restoreConnect()
+  assert.equal(next.isConnected,false)
+  assert.equal(next.address,origin)
+})
+
+for (const status of [401,403]) {
+  test('automatic direct HTTP '+status+' invalidates the credential only', async t => {
+    const {first,page,values,assets} = directFixture()
+    await first.connect()
+    t.mock.method(DirectClient.prototype,'list',async () => { throw new DirectHttpError(status) })
+    const fresh = page()
+    await fresh.restoreConnect()
+    assert.equal(fresh.error,'上次连接已失效，请重新连接')
+    assert.equal(fresh.isConnected,false)
+    assert.equal(values.get('saved_direct_origin'),'')
+    assert.equal(assets.size,0)
+    assert.ok(values.get('host_profiles'))
+  })
+}
+
+test('transient direct failure preserves encrypted session for same-host retry', async t => {
+  const {first,page,origin,values,assets} = directFixture()
+  await first.connect()
+  const list = t.mock.method(DirectClient.prototype,'list',async () => { throw new Error('offline') })
+  const fresh = page()
+  await fresh.restoreConnect()
+  assert.equal(fresh.isConnected,false)
+  assert.equal(fresh.address,origin)
+  assert.equal(fresh.retryOrigin,origin)
+  assert.equal(values.get('saved_direct_origin'),origin)
+  assert.equal(assets.size,1)
+  list.mock.restore()
+  await fresh.restoreDirect({},true)
+  assert.equal(fresh.isConnected,true)
+})
+
+test('editing during asset lookup and cancellation during shell fetch supersede restore', async t => {
+  const {first,page,assets} = directFixture()
+  await first.connect()
+  const gate = Promise.withResolvers()
+  const query = asset.query
+  asset.query = async request => { await gate.promise; return query(request) }
+  const editing = page()
+  const pending = editing.restoreConnect()
+  await tick()
+  editing.selectHost('https://different.test')
+  gate.resolve()
+  await pending
+  assert.equal(editing.address,'https://different.test')
+  assert.equal(editing.isConnected,false)
+  const shell = Promise.withResolvers()
+  t.mock.method(DirectClient.prototype,'list',()=>shell.promise)
+  const fresh = page()
+  const restoring = fresh.restoreConnect()
+  await tick()
+  assert.equal(fresh.restoringDirect,true)
+  fresh.cancelDirectRestore()
+  fresh.connectMode = true
+  shell.reject(new DirectHttpError(401))
+  await restoring
+  assert.equal(fresh.connectMode,true)
+  assert.equal(fresh.isConnected,false)
+  assert.equal(fresh.reading,false)
+  assert.equal(fresh.error,'')
+  assert.equal(assets.size,1)
+})
+
+test('missing asset or unsafe origin never starts a connection', async () => {
+  const {page,values,origin} = directFixture()
+  for (const value of [origin,'http://unsafe.test','https://user@unsafe.test']) {
+    values.set('saved_direct_origin',value)
+    const fresh = page()
+    await fresh.restoreConnect()
+    assert.equal(fresh.isConnected,false)
+  }
+})
+
+test('disconnect wins over a pending encrypted write', async () => {
+  const {first,values,assets} = directFixture()
+  const gate = Promise.withResolvers()
+  const add = asset.add
+  asset.add = async record => { await gate.promise; await add(record) }
+  await first.connect()
+  first.disconnect()
+  gate.resolve()
+  await tick()
+  assert.equal(values.get('saved_direct_origin'),'')
+  assert.equal(assets.size,0)
 })

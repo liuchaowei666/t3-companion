@@ -205,27 +205,29 @@ export struct ChatView {
 
   @Builder
   activityCard() {
-    Column({ space: 7 }) {
-      Row() {
-        Text('执行活动').fontSize(14).fontWeight(FontWeight.Medium).fontColor(TEXT_MAIN)
-        Blank()
-        Text(this.expandedFor === this.threadId ? '收起 ▴' : '展开 ▾').fontSize(13).fontColor(ACCENT)
+    Column({ space: 6 }) {
+      Row({ space: 8 }) {
+        Text('执行活动').fontSize(12).fontWeight(FontWeight.Medium).fontColor(TEXT_MAIN)
+        Text('命令 ' + this.activity.counts[0] + ' · 工具 ' + this.activity.counts[1] +
+          ' · 文件 ' + this.activity.counts[2] + ' · 推理 ' + this.activity.counts[3])
+          .fontSize(12).fontColor(TEXT_MUTED).layoutWeight(1)
+          .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+        Text(this.expandedFor === this.threadId ? '▴' : '▾').fontSize(13).fontColor(TEXT_MUTED)
       }.width('100%')
       .constraintSize({ minHeight: 44 })
       .accessibilityGroup(true)
       .accessibilityText('执行活动，' + (this.expandedFor === this.threadId ? '已展开' : '已收起'))
       .accessibilityDescription(this.expandedFor === this.threadId ? '双击收起执行活动' : '双击展开执行活动')
       .onClick(() => { this.expandedFor = this.expandedFor === this.threadId ? '' : this.threadId })
-      Text('命令 ' + this.activity.counts[0] + ' · 工具 ' + this.activity.counts[1] +
-        ' · 文件 ' + this.activity.counts[2] + ' · 推理 ' + this.activity.counts[3])
-        .fontSize(13).fontColor(TEXT_MUTED)
       if (this.expandedFor === this.threadId) {
         ForEach(this.activity.recent, (item: string) => {
-          Text(item).fontSize(13).fontColor(TEXT_MAIN).maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+          Text(item).fontSize(12).fontColor(TEXT_MUTED).maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
         }, (item: string, i: number) => i + ':' + item)
       }
     }
-    .width('100%').padding(12).alignItems(HorizontalAlign.Start).backgroundColor(SURFACE).borderRadius(12)
+    .width('100%').padding({ left: 4, right: 4, top: 2, bottom: this.expandedFor === this.threadId ? 6 : 2 })
+    .alignItems(HorizontalAlign.Start)
+    .border({ width: { top: 0.5 }, color: HAIRLINE })
   }
 
   private handleBack(): boolean {
@@ -423,9 +425,9 @@ export struct ChatView {
           .linearGradient({ angle: 180, colors: [[CLEAR_BG, 0], [BG, 0.74]] })
           .hitTestBehavior(HitTestMode.None)
         Column({ space: 6 }) {
-          if (this.timeline.showTop || !this.timeline.atEnd || this.approvals.length + this.inputs.length > 0) {
+          if ((this.timeline.showTop && !this.timeline.atEnd) || !this.timeline.atEnd || this.approvals.length + this.inputs.length > 0) {
             Row({ space: 8 }) {
-              if (this.timeline.showTop) {
+              if (this.timeline.showTop && !this.timeline.atEnd) {
                 Button('回到顶部')
                   .fontSize(13)
                   .height(44)
