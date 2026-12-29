@@ -85,6 +85,27 @@ test('form IDs persist independently, removal and disconnect clear visible data'
   assert.deepEqual(Object.keys(stores.get('t3_form_ids')),['2'])
 })
 
+test('failed widget writes skip form updates and allow retrying the same snapshot', async t => {
+  const context = {}
+  trackForm(context, '9001', true)
+  t.after(() => trackForm(context, '9001', false))
+  const online = snapshot([pending], true)
+  const start = cards.length
+  const prefs = globalThis.mocks.preferences
+  const open = prefs.getPreferences
+  for (const method of ['put', 'flush']) {
+    const mock = t.mock.method(prefs, 'getPreferences', async (...args) => ({
+      ...await open(...args),
+      async [method]() { throw new Error('write failed') }
+    }))
+    await publishWidgets(context, online)
+    mock.mock.restore()
+    assert.equal(cards.length, start)
+  }
+  await publishWidgets(context, online)
+  assert.ok(cards.slice(start).some(([id]) => id === '9001'))
+})
+
 test('cold launch ends a previously active capsule without reposting its title', async () => {
   await openStore('t3_live_view').put('active',true)
   await publishLiveView(snapshot([],false))

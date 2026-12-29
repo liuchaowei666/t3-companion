@@ -12,6 +12,7 @@ export interface ClerkSignInState {
   status: string
   email: string
   emailAddressId?: string
+  secondFactorEmailAddressId?: string
   clientToken?: string
   supportsEmailCode: boolean
   supportsPassword: boolean
@@ -136,6 +137,8 @@ function parseSignInState(email: string, raw: string, clientToken?: string,
   const supportsPassword = hasFactors
     ? factors.some((f: ClerkFactor) => f.strategy === 'password')
     : (previous?.supportsPassword ?? false)
+  const secondEmail = resp?.supported_second_factors?.find((f: ClerkFactor) => f.strategy === 'email_code' &&
+    typeof f.email_address_id === 'string' && f.email_address_id.length > 0)
   const hasSecondFactors = Array.isArray(resp?.supported_second_factors)
   let secondFactors: string[] = previous?.secondFactors ?? []
   if (hasSecondFactors) {
@@ -162,6 +165,7 @@ function parseSignInState(email: string, raw: string, clientToken?: string,
     status: status,
     email: email,
     emailAddressId: emailAddressId,
+    secondFactorEmailAddressId: secondEmail?.email_address_id ?? previous?.secondFactorEmailAddressId,
     clientToken: token,
     supportsEmailCode: supportsEmailCode,
     supportsPassword: supportsPassword,
@@ -357,7 +361,7 @@ export class ClerkFrontendClient {
     }
     const url = this.nativeUrl('/v1/client/sign_ins/' + encodeURIComponent(state.signInId) + '/prepare_first_factor')
     const params: Array<[string, string]> = [['strategy', 'email_code']]
-    if (state.emailAddressId) {
+    if (state.emailAddressId !== undefined) {
       params.push(['email_address_id', state.emailAddressId])
     }
     const body = formEncode(params)
@@ -377,7 +381,11 @@ export class ClerkFrontendClient {
       throw new Error('请输入正确的邮箱验证码')
     }
     const url = this.nativeUrl('/v1/client/sign_ins/' + encodeURIComponent(state.signInId) + '/attempt_first_factor')
-    const body = formEncode([['strategy', 'email_code'], ['code', trimmed]])
+    const params: Array<[string, string]> = [['strategy', 'email_code'], ['code', trimmed]]
+    if (state.emailAddressId !== undefined) {
+      params.push(['email_address_id', state.emailAddressId])
+    }
+    const body = formEncode(params)
     const res = await connectRequest('POST', url, this.headers(state.clientToken), body, undefined, scope)
     this.capture(url, res)
     if (res.status < 200 || res.status >= 300) {
@@ -416,7 +424,12 @@ export class ClerkFrontendClient {
     }
     const url = this.nativeUrl('/v1/client/sign_ins/' + encodeURIComponent(state.signInId) +
       '/prepare_second_factor')
-    const body = formEncode([['strategy', strategy]])
+    const params: Array<[string, string]> = [['strategy', strategy]]
+    const addressId = state.secondFactorEmailAddressId ?? state.emailAddressId
+    if (strategy === 'email_code' && addressId !== undefined) {
+      params.push(['email_address_id', addressId])
+    }
+    const body = formEncode(params)
     const res = await connectRequest('POST', url, this.headers(state.clientToken), body, undefined, scope)
     this.capture(url, res)
     if (res.status < 200 || res.status >= 300) {
@@ -447,7 +460,12 @@ export class ClerkFrontendClient {
     }
     const url = this.nativeUrl('/v1/client/sign_ins/' + encodeURIComponent(state.signInId) +
       '/attempt_second_factor')
-    const body = formEncode([['strategy', strategy], ['code', trimmed]])
+    const params: Array<[string, string]> = [['strategy', strategy], ['code', trimmed]]
+    const addressId = state.secondFactorEmailAddressId ?? state.emailAddressId
+    if (strategy === 'email_code' && addressId !== undefined) {
+      params.push(['email_address_id', addressId])
+    }
+    const body = formEncode(params)
     const res = await connectRequest('POST', url, this.headers(state.clientToken), body, undefined, scope)
     this.capture(url, res)
     if (res.status < 200 || res.status >= 300) {

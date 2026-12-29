@@ -122,11 +122,24 @@ export class RequestScope {
 
 // Keep status codes for protocol-specific handling. Never propagate transport
 // exceptions, which can contain a request URL or response body.
+function networkError(e: Object): Error {
+  const code = (e as Record<string, Object>)?.['code']
+  const suffix = typeof code === 'number' && Number.isFinite(code) ? '（错误码 ' + code + '）' : ''
+  return new Error('网络请求失败' + suffix + '，请检查地址和网络连接')
+}
+
 export async function connectRequest(method: string, target: string, headers: Record<string, string>,
   body?: string, limit: number = 1024 * 1024, scope: RequestScope = new RequestScope()): Promise<ConnectResult> {
   scope.check()
   if (!target.startsWith('https://') || !normalizeHtu(target)) {
     throw new Error('请求地址必须使用 HTTPS')
+  }
+  const cleanHeaders: Record<string, string> = {}
+  for (const key of Object.keys(headers)) {
+    const value = headers[key]
+    if (typeof value === 'string' && value.trim().length > 0) {
+      cleanHeaders[key] = value
+    }
   }
   if (deviceInfo.sdkApiVersion < 23) {
     // NetworkKit only gained maxRedirects in API 23. RemoteCommunicationKit
@@ -135,7 +148,8 @@ export async function connectRequest(method: string, target: string, headers: Re
       const session = rcp.createSession()
       const release = scope.track(() => session.close())
       try {
-        const request = new rcp.Request(target, method === 'POST' ? 'POST' : 'GET', headers, body)
+        const request = new rcp.Request(target, method === 'POST' ? 'POST' : 'GET', cleanHeaders,
+          typeof body === 'string' && body.length > 0 ? body : undefined)
         request.configuration = { transfer: { autoRedirect: false, timeout: { connectMs: 10000, transferMs: 15000 } } }
         const response = await session.fetch(request)
         scope.check()
@@ -158,21 +172,14 @@ export async function connectRequest(method: string, target: string, headers: Re
       } finally {
         release()
       }
-    } catch {
+    } catch (e) {
       scope.check()
-      throw new Error('网络请求失败，请检查地址和网络连接')
+      throw networkError(e as Object)
     }
   }
   const req = http.createHttp()
   const release = scope.track(() => req.destroy())
   try {
-    const cleanHeaders: Record<string, string> = {}
-    for (const key of Object.keys(headers)) {
-      const value = headers[key]
-      if (typeof value === 'string' && value.length > 0) {
-        cleanHeaders[key] = value
-      }
-    }
     const options: http.HttpRequestOptions = {
       method: method === 'POST' ? http.RequestMethod.POST : http.RequestMethod.GET,
       header: cleanHeaders,
@@ -197,9 +204,7 @@ export async function connectRequest(method: string, target: string, headers: Re
     return { status: result.responseCode, raw: result.result as string, headers: responseHeaders }
   } catch (e) {
     scope.check()
-    const code = (e as Record<string, Object>)?.['code']
-    const suffix = typeof code === 'number' && Number.isFinite(code) ? '（错误码 ' + code + '）' : ''
-    throw new Error('网络请求失败' + suffix + '，请检查地址和网络连接')
+    throw networkError(e as Object)
   } finally {
     release()
   }

@@ -56,8 +56,9 @@ export function publishWidgets(context: common.Context, snapshot: WidgetSnapshot
       await db.flush()
     } catch {
       if (previous === value) previous = ''
+      return
     }
-    if (previous && previous !== value) return
+    if (previous !== value) return
     await preferences.removePreferencesFromCache(context, IDS)
     const registry = await preferences.getPreferences(context, IDS)
     const ids = Object.keys(await registry.getAll())

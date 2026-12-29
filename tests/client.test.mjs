@@ -1049,13 +1049,31 @@ test('cancel closes an in-flight read, command, subscription and timers, preserv
 })
 
 test('a failed HUKS sign aborts the session and redacts native details', async t => {
-  t.mock.method(huks, 'finishSession', async () => { throw new Error('private') })
+  t.mock.method(huks, 'finishSession', async () => { throw Object.assign(new Error('private'), {code: 701}) })
   let aborted
   huks.abortSession = async handle => { aborted = handle }
   t.after(() => { delete huks.abortSession })
   await assert.rejects(new HuksDpopSigner().createProof({method:'GET', url:origin}),
-    e => e.message.includes('HUKS') && !e.message.includes('private'))
+    e => e.message === 'HUKS DPoP 签名失败（错误码 701）')
   assert.equal(aborted, 1)
+})
+
+test('SDK 15 omits empty bodies and blank headers and exposes only numeric errors', async t => {
+  const {deviceInfo, rcp} = globalThis.mocks
+  const saved = { ...rcp }
+  t.after(() => { deviceInfo.sdkApiVersion = 26; Object.assign(rcp, saved) })
+  deviceInfo.sdkApiVersion = 15
+  let sent
+  rcp.Request = class {
+    constructor(url, method, headers, body) { sent = {headers, body} }
+  }
+  rcp.createSession = () => ({
+    close() {},
+    async fetch() { throw Object.assign(new Error('private'), {code: 408}) }
+  })
+  await assert.rejects(connectRequest('POST', origin, {Keep:'yes', Empty:'', Blank:'  '}, ''),
+    e => e.message === '网络请求失败（错误码 408），请检查地址和网络连接')
+  assert.deepEqual(sent, {headers:{Keep:'yes'}, body:undefined})
 })
 
 test('cancelling a legacy direct read closes its session exactly once and prevents stale success', async t => {
@@ -1408,6 +1426,24 @@ test('Clerk second-factor parsing supports TOTP completion and rejects bad codes
   await assert.rejects(client.verifySecondFactor({ ...second, secondFactors: ['webauthn'] }, 'webauthn', '123456'),
     /不支持的两步验证方式/)
   assert.equal(calls.length, 3)
+})
+
+test('Clerk uses the matching address ID for each email challenge across partial responses', async () => {
+  const calls = mockRequests(
+    [200, { response: { id: 'sia_6', status: 'needs_second_factor', supported_second_factors: [
+      { strategy: 'totp' }, { strategy: 'email_code', email_address_id: 'id_second' }] } }],
+    [200, { response: { id: 'sia_6', status: 'needs_second_factor' } }],
+    [200, { response: { id: 'sia_6', status: 'complete', created_session_id: 'sess_6' } }]
+  )
+  const client = new ClerkFrontendClient()
+  const second = await client.verifyEmailCode({signInId:'sia_6', emailAddressId:'id_first'}, '123456')
+  const prepared = await client.prepareSecondFactor(second, 'email_code')
+  await client.verifySecondFactor(prepared, 'email_code', '654321')
+  assert.deepEqual(calls.map(call => Object.fromEntries(new URLSearchParams(call.extraData))), [
+    {strategy:'email_code', email_address_id:'id_first', code:'123456'},
+    {strategy:'email_code', email_address_id:'id_second'},
+    {strategy:'email_code', email_address_id:'id_second', code:'654321'}
+  ])
 })
 
 test('Clerk email second factor prepares a code and reports wrong-code failures', async () => {

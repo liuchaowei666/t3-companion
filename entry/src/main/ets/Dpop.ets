@@ -291,9 +291,9 @@ export class HuksDpopSigner {
         properties: options.properties,
         inData: data
       }
-      const finishRes = await huks.finishSession(handle, finishOpts).catch(async () => {
+      const finishRes = await huks.finishSession(handle, finishOpts).catch(async (error: Error) => {
         await huks.abortSession(handle, { properties: [] }).catch(() => {})
-        throw new Error('签名未完成')
+        throw error
       })
       if (!finishRes.outData) {
         throw new Error('HUKS 未返回签名数据')
