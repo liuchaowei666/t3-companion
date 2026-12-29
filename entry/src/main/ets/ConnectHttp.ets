@@ -171,8 +171,8 @@ export async function connectRequest(method: string, target: string, headers: Re
       header: headers,
       extraData: body,
       usingCache: false,
-      connectTimeout: 10000,
-      readTimeout: 15000,
+      connectTimeout: 15000,
+      readTimeout: 25000,
       maxLimit: limit,
       expectDataType: http.HttpDataType.STRING
     }
@@ -186,9 +186,11 @@ export async function connectRequest(method: string, target: string, headers: Re
       responseHeaders['set-cookie'] = [result.cookies]
     }
     return { status: result.responseCode, raw: result.result as string, headers: responseHeaders }
-  } catch {
+  } catch (e) {
     scope.check()
-    throw new Error('网络请求失败，请检查地址和网络连接')
+    const code = (e as Record<string, Object>)?.['code']
+    const suffix = typeof code === 'number' && Number.isFinite(code) ? '（错误码 ' + code + '）' : ''
+    throw new Error('网络请求失败' + suffix + '，请检查地址和网络连接')
   } finally {
     release()
   }
